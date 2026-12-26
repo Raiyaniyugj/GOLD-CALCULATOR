@@ -2057,6 +2057,52 @@ select:disabled {
   box-shadow: none !important;
 }
 
+.dia-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dia-card-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dia-profile-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 3px 0 8px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+
+.dia-profile-switcher select {
+  height: 26px;
+  border: 0;
+  background: transparent;
+  padding: 0 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  max-width: 145px;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.dia-profile-switcher select:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.dia-profile-switcher .profile-manage-btn {
+  width: 24px;
+  height: 24px;
+}
+
 .fx-rates-list {
   display: flex;
   flex-direction: column;

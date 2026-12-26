@@ -79,6 +79,21 @@
     if (!Array.isArray(settings.diamondGrades) || settings.diamondGrades.length === 0) {
       settings.diamondGrades = clone(defaults.diamondGrades);
     }
+    if (!Array.isArray(settings.diamondProfiles) || settings.diamondProfiles.length === 0) {
+      settings.diamondProfiles = [
+        { id: 'dia_prof_default', name: 'Default', grades: clone(settings.diamondGrades) },
+      ];
+    } else {
+      settings.diamondProfiles = settings.diamondProfiles.map((p, i) => ({
+        id: p.id || uid(),
+        name: (p.name || `Diamond ${i + 1}`).trim(),
+        grades: Array.isArray(p.grades) && p.grades.length > 0 ? p.grades : clone(defaults.diamondGrades),
+      }));
+    }
+    const activeDiaProf =
+      settings.diamondProfiles.find((p) => p.id === settings.activeDiamondProfileId) || settings.diamondProfiles[0];
+    settings.activeDiamondProfileId = activeDiaProf.id;
+    settings.diamondGrades = activeDiaProf.grades;
     if (!Array.isArray(settings.stonePresets)) {
       settings.stonePresets = clone(defaults.stonePresets);
     }
@@ -795,6 +810,160 @@
     }
   }
 
+  function getActiveDiamondProfile() {
+    const s = state.settings;
+    if (!Array.isArray(s.diamondProfiles) || s.diamondProfiles.length === 0) {
+      s.diamondProfiles = [{ id: 'dia_prof_default', name: 'Default', grades: clone(s.diamondGrades || []) }];
+    }
+    let p = s.diamondProfiles.find((x) => x.id === s.activeDiamondProfileId);
+    if (!p) {
+      p = s.diamondProfiles[0];
+      s.activeDiamondProfileId = p.id;
+    }
+    s.diamondGrades = p.grades;
+    return p;
+  }
+
+  function renderDiamondProfileControls() {
+    const profiles = state.settings.diamondProfiles || [];
+    const active = getActiveDiamondProfile();
+    const html = profiles
+      .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${(p.grades || []).length})</option>`)
+      .join('');
+    ['calcDiamondProfileSelect', 'ratesDiamondProfileSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      sel.innerHTML = html;
+      sel.value = active.id;
+    });
+  }
+
+  function switchDiamondProfile(profileId) {
+    const profiles = state.settings.diamondProfiles || [];
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    state.settings.activeDiamondProfileId = target.id;
+    state.settings.diamondGrades = target.grades;
+
+    // Update untouched diamond rows in calculator if same grade name/id exists
+    state.currentItem.diamonds.forEach((d) => {
+      if (d.customRate) return;
+      const byId = target.grades.find((g) => g.id === d.gradeId);
+      const byName = !byId ? target.grades.find((g) => g.name.toLowerCase() === String(d.label || '').toLowerCase()) : null;
+      const match = byId || byName;
+      if (match) {
+        d.gradeId = match.id;
+        d.label = match.name;
+        d.ratePerCt = match.ratePerCt;
+      }
+    });
+
+    renderDiamondProfileControls();
+    renderDiamondGradesTable();
+    renderDiamondRows();
+    renderQuickChips();
+    renderRateStrip();
+    updateCalculatorUI();
+    renderDiaProfilesList();
+    saveState();
+    showToast(`Diamond profile: "${target.name}"`);
+  }
+
+  function renderDiaProfilesList() {
+    const list = document.getElementById('diaProfilesList');
+    if (!list) return;
+    const profiles = state.settings.diamondProfiles || [];
+    const active = getActiveDiamondProfile();
+    const sym = currencySymbol().trim();
+
+    list.innerHTML = profiles
+      .map((p) => {
+        const isActive = p.id === active.id;
+        const count = (p.grades || []).length;
+        const sample = p.grades && p.grades[0] ? `${p.grades[0].name}: ${sym}${p.grades[0].ratePerCt}/ct` : 'No grades';
+        return `
+        <div class="profile-row ${isActive ? 'active' : ''}" data-dp-id="${escapeHtml(p.id)}">
+          <div class="profile-row-info">
+            <div class="profile-row-title">
+              <strong>${escapeHtml(p.name)}</strong>
+              ${isActive ? '<span class="pill-badge">Active</span>' : ''}
+            </div>
+            <span class="profile-row-meta tabular">${count} grade${count === 1 ? '' : 's'} · ${escapeHtml(sample)}</span>
+          </div>
+          <div class="profile-row-actions">
+            ${!isActive ? '<button type="button" class="btn btn-primary btn-xs dp-use">Use</button>' : ''}
+            <button type="button" class="btn btn-outline btn-xs dp-rename">Rename</button>
+            <button type="button" class="icon-btn danger dp-del" title="Delete diamond profile" ${profiles.length <= 1 ? 'disabled' : ''}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </div>
+        </div>`;
+      })
+      .join('');
+
+    list.querySelectorAll('.profile-row').forEach((row) => {
+      const pid = row.dataset.dpId;
+      const prof = profiles.find((x) => x.id === pid);
+      if (!prof) return;
+      const useBtn = row.querySelector('.dp-use');
+      if (useBtn) useBtn.addEventListener('click', () => switchDiamondProfile(pid));
+      row.querySelector('.dp-rename').addEventListener('click', () => {
+        const next = prompt('Rename diamond profile:', prof.name);
+        if (next && next.trim()) {
+          prof.name = next.trim();
+          renderDiamondProfileControls();
+          renderDiaProfilesList();
+          saveState();
+          showToast(`Renamed to "${prof.name}".`);
+        }
+      });
+      row.querySelector('.dp-del').addEventListener('click', () => {
+        if (state.settings.diamondProfiles.length <= 1) return;
+        if (!confirm(`Delete diamond profile "${prof.name}"?`)) return;
+        state.settings.diamondProfiles = state.settings.diamondProfiles.filter((x) => x.id !== pid);
+        if (state.settings.activeDiamondProfileId === pid) {
+          switchDiamondProfile(state.settings.diamondProfiles[0].id);
+        } else {
+          renderDiamondProfileControls();
+          renderDiaProfilesList();
+          saveState();
+        }
+        showToast('Diamond profile deleted.');
+      });
+    });
+  }
+
+  function openDiaProfilesModal() {
+    renderDiaProfilesList();
+    const modal = document.getElementById('diaProfilesModal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeDiaProfilesModal() {
+    const modal = document.getElementById('diaProfilesModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function convertAllDiamondProfiles(settingsObj, ratio) {
+    if (Array.isArray(settingsObj.diamondProfiles) && settingsObj.diamondProfiles.length > 0) {
+      settingsObj.diamondProfiles.forEach((p) => {
+        if (Array.isArray(p.grades)) {
+          p.grades.forEach((g) => {
+            g.ratePerCt = convertAmount(g.ratePerCt, ratio);
+          });
+        }
+      });
+      const activeProf =
+        settingsObj.diamondProfiles.find((p) => p.id === settingsObj.activeDiamondProfileId) ||
+        settingsObj.diamondProfiles[0];
+      settingsObj.diamondGrades = activeProf.grades;
+    } else if (Array.isArray(settingsObj.diamondGrades)) {
+      settingsObj.diamondGrades.forEach((g) => {
+        g.ratePerCt = convertAmount(g.ratePerCt, ratio);
+      });
+    }
+  }
+
   function convertStateAmounts(fromCode, toCode) {
     const rFrom = getEffectiveFxRate(fromCode);
     const rTo = getEffectiveFxRate(toCode);
@@ -811,11 +980,7 @@
         }
       });
     }
-    if (Array.isArray(s.diamondGrades)) {
-      s.diamondGrades.forEach((g) => {
-        g.ratePerCt = convertAmount(g.ratePerCt, ratio);
-      });
-    }
+    convertAllDiamondProfiles(s, ratio);
     if (Array.isArray(s.stonePresets)) {
       s.stonePresets.forEach((st) => {
         st.rate = convertAmount(st.rate, ratio);
@@ -1548,6 +1713,7 @@
     document.getElementById('settingDefaultLabourMode').value = s.defaultLabour.mode;
     document.getElementById('settingDefaultLabourValue').value = s.defaultLabour.value;
 
+    renderDiamondProfileControls();
     renderPurityMasterTable();
     renderDiamondGradesTable();
     renderStonePresetsTable();
@@ -1752,6 +1918,8 @@
       tr.querySelector('.dg-del').addEventListener('click', () => {
         if (state.settings.diamondGrades.length <= 1) return;
         state.settings.diamondGrades = state.settings.diamondGrades.filter((g) => g.id !== gid);
+        getActiveDiamondProfile().grades = state.settings.diamondGrades;
+        renderDiamondProfileControls();
         renderDiamondGradesTable();
         renderQuickChips();
         renderDiamondRows();
@@ -2927,7 +3095,7 @@
           const s = state.settings;
           s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
           if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
-          if (Array.isArray(s.diamondGrades)) s.diamondGrades.forEach((g) => { g.ratePerCt = convertAmount(g.ratePerCt, ratio); });
+          convertAllDiamondProfiles(s, ratio);
           if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
           if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
           convertItemMonetaryFields(state.currentItem, ratio);
@@ -2968,7 +3136,7 @@
           const s = state.settings;
           s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
           if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
-          if (Array.isArray(s.diamondGrades)) s.diamondGrades.forEach((g) => { g.ratePerCt = convertAmount(g.ratePerCt, ratio); });
+          convertAllDiamondProfiles(s, ratio);
           if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
           if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
           convertItemMonetaryFields(state.currentItem, ratio);
@@ -3029,11 +3197,50 @@
     });
 
     document.getElementById('btnAddDiamondGrade').addEventListener('click', () => {
-      state.settings.diamondGrades.push({ id: uid(), name: 'New Grade', ratePerCt: 35000 });
+      state.settings.diamondGrades.push({ id: uid(), name: 'New Grade', ratePerCt: 0 });
+      getActiveDiamondProfile().grades = state.settings.diamondGrades;
+      renderDiamondProfileControls();
       renderDiamondGradesTable();
       renderQuickChips();
       saveState();
     });
+
+    // Diamond Profile switchers & modal
+    ['calcDiamondProfileSelect', 'ratesDiamondProfileSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel) sel.addEventListener('change', (e) => switchDiamondProfile(e.target.value));
+    });
+    ['btnOpenDiaProfilesCalc', 'btnOpenDiaProfilesRates'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', openDiaProfilesModal);
+    });
+    const btnCloseDia = document.getElementById('btnCloseDiaProfiles');
+    if (btnCloseDia) btnCloseDia.addEventListener('click', closeDiaProfilesModal);
+    const diaModal = document.getElementById('diaProfilesModal');
+    if (diaModal) {
+      diaModal.addEventListener('click', (e) => {
+        if (e.target === diaModal) closeDiaProfilesModal();
+      });
+    }
+    const createDiaForm = document.getElementById('createDiaProfileForm');
+    if (createDiaForm) {
+      createDiaForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('newDiaProfileName');
+        const name = nameInput.value.trim();
+        if (!name) return;
+        const copyCurrent = document.getElementById('newDiaProfileCopyCurrent').checked;
+        const active = getActiveDiamondProfile();
+        const grades = copyCurrent
+          ? clone(active.grades).map((g) => ({ ...g, id: uid() }))
+          : [{ id: uid(), name: 'Standard', ratePerCt: 0 }];
+        const created = { id: uid(), name, grades };
+        state.settings.diamondProfiles.push(created);
+        nameInput.value = '';
+        switchDiamondProfile(created.id);
+        showToast(`Created diamond profile "${name}".`);
+      });
+    }
     document.getElementById('btnAddStonePreset').addEventListener('click', () => {
       state.settings.stonePresets.push({ id: uid(), name: 'New Stone', unit: 'ct', defaultWeight: '', rate: 1500 });
       renderStonePresetsTable();

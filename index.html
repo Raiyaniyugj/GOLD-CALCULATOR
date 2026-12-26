@@ -238,10 +238,18 @@
                     <span class="section-label">Diamonds</span>
                     <span class="section-meta tabular" id="diamondHeaderSummary">Optional</span>
                   </div>
-                  <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamond">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                    <span>Add Diamond</span>
-                  </button>
+                  <div class="dia-head-actions">
+                    <div class="dia-profile-switcher" title="Switch diamond rate profile">
+                      <select id="calcDiamondProfileSelect" aria-label="Active diamond rate profile"></select>
+                      <button type="button" class="profile-manage-btn" id="btnOpenDiaProfilesCalc" title="Manage diamond profiles" aria-label="Manage diamond profiles">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      </button>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamond">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      <span>Add Diamond</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div id="diamondRowsContainer" class="line-items-list"></div>
@@ -514,12 +522,20 @@
 
           <!-- Diamond Rate Card -->
           <div class="card">
-            <div class="card-header">
+            <div class="card-header dia-card-header">
               <div>
                 <h2 class="card-title">Diamond Rate Table</h2>
-                <p class="card-desc">Set your per-carat rates once; pick any grade in the calculator and enter carats only.</p>
+                <p class="card-desc">Set per-carat rates once; switch diamond profiles anytime (e.g. Natural, CVD, Wholesale).</p>
               </div>
-              <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamondGrade">+ Add Grade</button>
+              <div class="dia-head-actions">
+                <div class="dia-profile-switcher" title="Switch diamond rate profile">
+                  <select id="ratesDiamondProfileSelect" aria-label="Active diamond rate profile"></select>
+                  <button type="button" class="profile-manage-btn" id="btnOpenDiaProfilesRates" title="Create or manage diamond profiles" aria-label="Create or manage diamond profiles">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamondGrade">+ Add Grade</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -833,6 +849,34 @@
             <button type="button" class="btn btn-primary btn-sm" id="btnSaveFx">Save Prices</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Diamond Profiles Modal -->
+    <div id="diaProfilesModal" class="modal-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="diaProfilesModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title" id="diaProfilesModalTitle">Diamond Rate Profiles</h2>
+            <p class="modal-sub">Keep separate diamond price lists (e.g. Natural, Lab-Grown CVD, VS-GH, Wholesale) and switch with one click.</p>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseDiaProfiles" aria-label="Close diamond profiles modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        </div>
+
+        <form id="createDiaProfileForm" class="profile-create-box">
+          <div class="profile-create-row">
+            <input type="text" id="newDiaProfileName" placeholder="New diamond profile (e.g. Lab-Grown, Wholesale, VVS)" maxlength="40" required />
+            <button type="submit" class="btn btn-primary btn-sm">+ Create</button>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="newDiaProfileCopyCurrent" checked />
+            <span>Copy grades &amp; rates from active diamond profile</span>
+          </label>
+        </form>
+
+        <div id="diaProfilesList" class="profiles-list"></div>
       </div>
     </div>
 
