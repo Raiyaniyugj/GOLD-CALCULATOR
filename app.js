@@ -655,21 +655,29 @@
     return `${currencySymbol()}${value} flat`;
   }
 
+  function formatFxPriceTag(code) {
+    if (code === 'INR') return 'Base';
+    const r = Number(fxRates[code]);
+    if (!r || r <= 0) return '';
+    const inrPerUnit = 1 / r;
+    return `₹${inrPerUnit >= 10 ? inrPerUnit.toFixed(2) : inrPerUnit.toFixed(3)}`;
+  }
+
   function populateCurrencySelects() {
     const headerSel = document.getElementById('headerCurrencySelect');
     if (headerSel) {
-      if (headerSel.options.length !== GP.CURRENCIES.length) {
-        headerSel.innerHTML = GP.CURRENCIES.map(
-          (c) => `<option value="${c.code}">${escapeHtml(c.code)} (${escapeHtml(c.symbol.trim())})</option>`
-        ).join('');
-      }
+      headerSel.innerHTML = GP.CURRENCIES.map((c) => {
+        const tag = formatFxPriceTag(c.code);
+        return `<option value="${c.code}">${escapeHtml(c.code)} (${escapeHtml(c.symbol.trim())})${tag ? ` — ${escapeHtml(tag)}` : ''}</option>`;
+      }).join('');
       headerSel.value = state.settings.currency;
     }
     const curSel = document.getElementById('settingCurrency');
     if (curSel) {
-      if (curSel.options.length !== GP.CURRENCIES.length) {
-        curSel.innerHTML = GP.CURRENCIES.map((c) => `<option value="${c.code}">${escapeHtml(c.name)}</option>`).join('');
-      }
+      curSel.innerHTML = GP.CURRENCIES.map((c) => {
+        const tag = formatFxPriceTag(c.code);
+        return `<option value="${c.code}">${escapeHtml(c.name)}${tag ? ` — ${escapeHtml(tag)}` : ''}</option>`;
+      }).join('');
       curSel.value = state.settings.currency;
     }
   }
@@ -730,6 +738,7 @@
         } catch (_e) {
           // ignore storage quota
         }
+        populateCurrencySelects();
       }
     } catch (_e) {
       // keep cached/fallback rates

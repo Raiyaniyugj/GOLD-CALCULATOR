@@ -2049,9 +2049,10 @@ select:disabled {
   border: 0;
   background: transparent;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink);
+  max-width: 175px;
   cursor: pointer;
   box-shadow: none !important;
 }
