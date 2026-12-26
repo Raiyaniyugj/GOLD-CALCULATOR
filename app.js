@@ -1548,6 +1548,14 @@
       });
     }
 
+    if (calc.labourValue > 0) {
+      lines.push({
+        label: 'Labour / Making',
+        sub: formatModeSummary(calc.labourMode, calc.labourInput),
+        val: money(calc.labourValue),
+      });
+    }
+
     if (calc.otherFee > 0) {
       lines.push({
         label: 'Other / Misc Charges',
@@ -1566,8 +1574,25 @@
       lines.push({ label: dLabel, sub: '', val: `-${money(calc.discountAmount)}`, cls: 'discount' });
     }
 
-    // Labour, Subtotal, and Margin are intentionally hidden on the Calculator summary;
-    // they are still included silently inside Total Price.
+    lines.push({
+      label: calc.tax.inclusive ? 'Base Value (Ex-Margin)' : 'Subtotal Before Margin',
+      sub: '',
+      val: money(calc.tax.taxableTotal),
+      cls: 'subtotal',
+    });
+
+    if (calc.tax.taxLines.length > 0) {
+      calc.tax.taxLines.forEach((tl) => {
+        lines.push({
+          label: tl.label,
+          sub: calc.tax.inclusive ? 'Included in price' : '',
+          val: money(tl.amount),
+          cls: 'tax',
+        });
+      });
+    } else if (calc.tax.mode === 'none') {
+      lines.push({ label: 'Margin', sub: 'Disabled (0%)', val: money(0), cls: 'tax' });
+    }
 
     document.getElementById('receiptLines').innerHTML = lines
       .map(
@@ -2853,9 +2878,13 @@
     document.getElementById('quickLabourDefault').addEventListener('input', (e) => {
       const val = GP.clampNonNeg(e.target.value);
       state.settings.defaultLabour.value = val;
-      if (state.currentItem.labourMode === state.settings.defaultLabour.mode) {
+      const setLabEl = document.getElementById('settingDefaultLabourValue');
+      if (setLabEl && document.activeElement !== setLabEl) setLabEl.value = val;
+      if (!editingBillItemId) {
+        state.currentItem.labourMode = state.settings.defaultLabour.mode;
         state.currentItem.labourValue = val;
         document.getElementById('inputLabourValue').value = val;
+        updateChargeModeLabels();
       }
       updateCalculatorUI();
       saveState();
@@ -3232,12 +3261,27 @@
 
     document.getElementById('settingDefaultLabourMode').addEventListener('change', (e) => {
       state.settings.defaultLabour.mode = e.target.value;
+      if (!editingBillItemId) {
+        state.currentItem.labourMode = e.target.value;
+        state.currentItem.labourValue = state.settings.defaultLabour.value;
+        syncCalculatorFormInputs();
+      }
       renderRateStrip();
+      updateCalculatorUI();
       saveState();
     });
     document.getElementById('settingDefaultLabourValue').addEventListener('input', (e) => {
-      state.settings.defaultLabour.value = GP.clampNonNeg(e.target.value);
+      const val = GP.clampNonNeg(e.target.value);
+      state.settings.defaultLabour.value = val;
+      if (!editingBillItemId) {
+        state.currentItem.labourMode = state.settings.defaultLabour.mode;
+        state.currentItem.labourValue = val;
+        const inp = document.getElementById('inputLabourValue');
+        if (inp) inp.value = val;
+        updateChargeModeLabels();
+      }
       renderRateStrip();
+      updateCalculatorUI();
       saveState();
     });
 
