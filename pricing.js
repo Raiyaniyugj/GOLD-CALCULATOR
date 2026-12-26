@@ -17,14 +17,7 @@
     { id: '9K', label: '9K', hallmark: '42%', factor: 0.42, purityPct: 42.0 },
   ];
 
-  const DEFAULT_DIAMOND_GRADES = [
-    { id: 'nat-vvs-ef', name: 'Natural VVS-EF', ratePerCt: 65000 },
-    { id: 'nat-vvs-gh', name: 'Natural VVS-GH', ratePerCt: 52000 },
-    { id: 'nat-vs-gh', name: 'Natural VS-GH', ratePerCt: 42000 },
-    { id: 'nat-si-ij', name: 'Natural SI-IJ', ratePerCt: 30000 },
-    { id: 'cvd-vvs', name: 'Lab-Grown (CVD) VVS', ratePerCt: 18000 },
-    { id: 'polki', name: 'Polki / Uncut', ratePerCt: 28000 },
-  ];
+  const DEFAULT_DIAMOND_GRADES = [];
 
   const DEFAULT_STONE_PRESETS = [
     { id: 'emerald', name: 'Emerald (Panna)', unit: 'ct', rate: 3500 },

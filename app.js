@@ -77,8 +77,8 @@
       },
     };
     if (!Array.isArray(settings.diamondProfiles) || settings.diamondProfiles.length === 0) {
-      if (!Array.isArray(settings.diamondGrades) || settings.diamondGrades.length === 0) {
-        settings.diamondGrades = clone(defaults.diamondGrades);
+      if (!Array.isArray(settings.diamondGrades)) {
+        settings.diamondGrades = [];
       }
       settings.diamondProfiles = [
         { id: 'dia_prof_default', name: 'Default', grades: clone(settings.diamondGrades) },
