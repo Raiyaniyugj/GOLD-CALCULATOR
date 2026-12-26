@@ -185,6 +185,7 @@
 
   let state = loadState();
   let editingBillItemId = null;
+  let editingTaxPresetId = null;
   let toastTimer = null;
   let saveFlashTimer = null;
   const WEB_ONLY = Boolean(window.VALAM_WEB_ONLY);
@@ -426,10 +427,10 @@
     const tax = s.tax;
     const taxStr =
       tax.mode === 'none'
-        ? 'No tax'
+        ? 'No margin'
         : tax.mode === 'split'
-        ? `GST ${tax.metalRate}%+${tax.labourRate}%`
-        : `GST ${tax.compositeRate}%`;
+        ? `Margin ${tax.metalRate}%+${tax.labourRate}%`
+        : `Margin ${tax.compositeRate}%`;
     return `${goldStr} · ${labStr} · ${taxStr}`;
   }
 
@@ -643,15 +644,15 @@
 
   function getTaxSummaryLabel() {
     const t = state.settings.tax;
-    if (t.mode === 'none') return 'No Tax (0%)';
+    if (t.mode === 'none') return 'No Margin (0%)';
     const inc = t.inclusive ? ' Incl.' : '';
     const customList = state.settings.customTaxPresets || [];
     const activePreset = t.activePresetId ? customList.find((p) => p.id === t.activePresetId) : null;
     if (activePreset) {
       return `${activePreset.name}${inc}`;
     }
-    if (t.mode === 'split') return `GST ${t.metalRate}% + ${t.labourRate}%${inc}`;
-    return `GST ${t.compositeRate}%${inc}`;
+    if (t.mode === 'split') return `Margin ${t.metalRate}% + ${t.labourRate}%${inc}`;
+    return `Margin ${t.compositeRate}%${inc}`;
   }
 
   function formatModeSummary(mode, value) {
@@ -1055,17 +1056,17 @@
       warnEl.classList.add('hidden');
     }
 
-    // Inline tax summary
+    // Inline margin summary
     const taxEl = document.getElementById('calcTaxInfo');
     if (taxEl) {
       const t = state.settings.tax;
       if (t.mode === 'none') {
-        taxEl.textContent = 'No Tax (0%)';
+        taxEl.textContent = 'No Margin (0%)';
       } else if (t.mode === 'split') {
         taxEl.textContent = `${t.metalRate}% Metal + ${t.labourRate}% Labour${t.inclusive ? ' (Incl.)' : ''}`;
       } else {
         const half = GP.round2(t.compositeRate / 2);
-        const detail = t.displayStyle === 'cgst_sgst' ? ` (CGST ${half}% + SGST ${half}%)` : '';
+        const detail = t.displayStyle === 'cgst_sgst' ? ` (Part 1 ${half}% + Part 2 ${half}%)` : '';
         taxEl.textContent = `${t.compositeRate}%${detail}${t.inclusive ? ' Incl.' : ''}`;
       }
     }
@@ -1158,7 +1159,7 @@
     }
 
     lines.push({
-      label: calc.tax.inclusive ? 'Taxable Value (Ex-Tax)' : 'Subtotal Before Tax',
+      label: calc.tax.inclusive ? 'Base Value (Ex-Margin)' : 'Subtotal Before Margin',
       sub: '',
       val: money(calc.tax.taxableTotal),
       cls: 'subtotal',
@@ -1174,7 +1175,7 @@
         });
       });
     } else if (calc.tax.mode === 'none') {
-      lines.push({ label: 'Tax / GST', sub: 'Disabled (0%)', val: money(0), cls: 'tax' });
+      lines.push({ label: 'Margin', sub: 'Disabled (0%)', val: money(0), cls: 'tax' });
     }
 
     document.getElementById('receiptLines').innerHTML = lines
@@ -1191,7 +1192,7 @@
       .join('');
 
     document.getElementById('receiptTotalLabel').textContent = calc.tax.inclusive
-      ? 'Total Price (Tax Incl.)'
+      ? 'Total Price (Margin Incl.)'
       : 'Total Price';
     document.getElementById('receiptEffectiveRate').textContent =
       calc.totalNetWeight > 0 ? `${money(calc.effectiveRatePerGram, 0)} / g all-in` : '';
@@ -1326,8 +1327,8 @@
       .map((p) => {
         const desc =
           p.type === 'split'
-            ? `${p.metalRate}% on metal/stones & ${p.labourRate}% on labour.`
-            : `${p.compositeRate}% applied on total taxable value.`;
+            ? `${p.metalRate}% margin on metal/stones & ${p.labourRate}% on labour.`
+            : `${p.compositeRate}% margin applied on total value.`;
         const checked = activeId === p.id;
         return `
         <div class="mode-option custom-tax-option">
@@ -1338,9 +1339,14 @@
               <span>${escapeHtml(desc)}</span>
             </div>
           </label>
-          <button type="button" class="icon-btn danger tax-preset-del" data-preset-id="${escapeHtml(p.id)}" title="Delete tax option" aria-label="Delete tax option">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-          </button>
+          <div class="tax-preset-actions">
+            <button type="button" class="icon-btn tax-preset-edit" data-preset-id="${escapeHtml(p.id)}" title="Edit margin option" aria-label="Edit margin option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            </button>
+            <button type="button" class="icon-btn danger tax-preset-del" data-preset-id="${escapeHtml(p.id)}" title="Delete margin option" aria-label="Delete margin option">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+            </button>
+          </div>
         </div>`;
       })
       .join('');
@@ -1373,11 +1379,40 @@
       });
     });
 
+    container.querySelectorAll('.tax-preset-edit').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const pid = btn.dataset.presetId;
+        const p = presets.find((x) => x.id === pid);
+        if (!p) return;
+        editingTaxPresetId = p.id;
+        const box = document.getElementById('addTaxPresetBox');
+        const typeSel = document.getElementById('newTaxPresetType');
+        document.getElementById('newTaxPresetName').value = p.name || '';
+        typeSel.value = p.type === 'split' ? 'split' : 'composite';
+        document.getElementById('newTaxPresetRate').value = p.compositeRate ?? 0;
+        document.getElementById('newTaxPresetMetal').value = p.metalRate ?? 0;
+        document.getElementById('newTaxPresetLabour').value = p.labourRate ?? 0;
+        const isSplit = typeSel.value === 'split';
+        document.getElementById('newTaxSingleWrap').classList.toggle('hidden', isSplit);
+        document.getElementById('newTaxSplitWrap').classList.toggle('hidden', !isSplit);
+        document.getElementById('btnSaveTaxPreset').textContent = 'Update Margin Option';
+        box.classList.remove('hidden');
+        document.getElementById('newTaxPresetName').focus();
+      });
+    });
+
     container.querySelectorAll('.tax-preset-del').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         const pid = btn.dataset.presetId;
+        if (editingTaxPresetId === pid) {
+          editingTaxPresetId = null;
+          document.getElementById('addTaxPresetBox').classList.add('hidden');
+          document.getElementById('btnSaveTaxPreset').textContent = 'Save Margin Option';
+        }
         state.settings.customTaxPresets = (state.settings.customTaxPresets || []).filter((p) => p.id !== pid);
         if (state.settings.tax.activePresetId === pid) {
           state.settings.tax.activePresetId = null;
@@ -1390,7 +1425,7 @@
         renderRateStrip();
         updateCalculatorUI();
         saveState();
-        showToast('Removed tax option.');
+        showToast('Removed margin option.');
       });
     });
   }
@@ -1771,9 +1806,9 @@
       bill.labourValue > 0 ? { label: 'Labour / Making', val: money(bill.labourValue) } : null,
       bill.extraCharges > 0 ? { label: 'Other / Misc Charges', val: money(bill.extraCharges) } : null,
       bill.discountAmount > 0 ? { label: 'Total Discount', val: `-${money(bill.discountAmount)}`, cls: 'discount' } : null,
-      { label: bill.tax.inclusive ? 'Taxable Value (Ex-Tax)' : 'Subtotal Before Tax', val: money(bill.tax.taxableTotal), cls: 'subtotal' },
+      { label: bill.tax.inclusive ? 'Base Value (Ex-Margin)' : 'Subtotal Before Margin', val: money(bill.tax.taxableTotal), cls: 'subtotal' },
       ...bill.tax.taxLines.map((tl) => ({ label: tl.label, val: money(tl.amount), cls: 'tax' })),
-      bill.oldGoldTotal > 0 ? { label: 'Invoice Total (with Tax)', val: money(bill.invoiceTotal), cls: 'subtotal' } : null,
+      bill.oldGoldTotal > 0 ? { label: 'Invoice Total (with Margin)', val: money(bill.invoiceTotal), cls: 'subtotal' } : null,
       bill.oldGoldTotal > 0 ? { label: 'Old Gold Exchange Credit', val: `-${money(bill.oldGoldTotal)}`, cls: 'discount' } : null,
     ].filter(Boolean);
 
@@ -2161,9 +2196,9 @@
             </tbody>
             <tfoot>
               <tr class="inv-item-subrow">
-                <td colspan="3"><strong>${calc.tax.inclusive ? 'Item Taxable Value (Ex-Tax)' : 'Item Subtotal (Before Tax)'}</strong>${
+                <td colspan="3"><strong>${calc.tax.inclusive ? 'Item Base Value (Ex-Margin)' : 'Item Subtotal (Before Margin)'}</strong>${
                   showItemFinal && calc.tax.totalTax > 0
-                    ? ` <span class="inv-muted">· Tax ${escapeHtml(money(calc.tax.totalTax))} · Item Total ${escapeHtml(money(calc.finalTotal))}</span>`
+                    ? ` <span class="inv-muted">· Margin ${escapeHtml(money(calc.tax.totalTax))} · Item Total ${escapeHtml(money(calc.finalTotal))}</span>`
                     : ''
                 }</td>
                 <td class="num tabular"><strong>${escapeHtml(money(calc.tax.taxableTotal))}</strong></td>
@@ -2251,7 +2286,7 @@
             state.customer.phone ? ` &nbsp;·&nbsp; ${escapeHtml(state.customer.phone)}` : ''
           }</div>
           <div class="tabular"><strong>Items:</strong> ${bill.totalQty} pc${bill.totalQty === 1 ? '' : 's'} &nbsp;|&nbsp; <strong>Total Net Gold:</strong> ${GP.formatWeight(bill.totalNetWeight)} g</div>
-          <div><strong>Tax:</strong> ${escapeHtml(getTaxSummaryLabel())}</div>
+          <div><strong>Margin:</strong> ${escapeHtml(getTaxSummaryLabel())}</div>
         </div>
 
         ${itemCardsHtml}
@@ -2280,7 +2315,7 @@
 
           <div class="inv-totals">
             <div class="inv-total-row">
-              <span>${bill.tax.inclusive ? 'Taxable Value (Ex-Tax)' : 'Subtotal Before Tax'}</span>
+              <span>${bill.tax.inclusive ? 'Base Value (Ex-Margin)' : 'Subtotal Before Margin'}</span>
               <span class="tabular">${escapeHtml(money(bill.tax.taxableTotal))}</span>
             </div>
             ${bill.tax.taxLines
@@ -2288,7 +2323,7 @@
                 (t) => `<div class="inv-total-row"><span>${escapeHtml(t.label)}</span><span class="tabular">${escapeHtml(money(t.amount))}</span></div>`
               )
               .join('')}
-            ${bill.oldGoldTotal > 0 ? `<div class="inv-total-row inv-bold-row"><span>Invoice Total (Incl. Tax)</span><span class="tabular">${escapeHtml(money(bill.invoiceTotal))}</span></div>` : ''}
+            ${bill.oldGoldTotal > 0 ? `<div class="inv-total-row inv-bold-row"><span>Invoice Total (Incl. Margin)</span><span class="tabular">${escapeHtml(money(bill.invoiceTotal))}</span></div>` : ''}
             ${bill.oldGoldTotal > 0 ? `<div class="inv-total-row inv-credit"><span>Old Gold Exchange Credit</span><span class="tabular">-${escapeHtml(money(bill.oldGoldTotal))}</span></div>` : ''}
             ${bill.roundOffAmount !== 0 ? `<div class="inv-total-row"><span>Round-off</span><span class="tabular">${bill.roundOffAmount > 0 ? '+' : ''}${escapeHtml(money(bill.roundOffAmount))}</span></div>` : ''}
             <div class="inv-total-row grand">
@@ -2638,15 +2673,33 @@
       });
     });
 
-    // Add Custom Tax Option form
+    // Add / Edit Custom Margin Option form
     const addTaxBox = document.getElementById('addTaxPresetBox');
     const newTaxType = document.getElementById('newTaxPresetType');
+    const savePresetBtn = document.getElementById('btnSaveTaxPreset');
+    const resetTaxPresetForm = () => {
+      editingTaxPresetId = null;
+      document.getElementById('newTaxPresetName').value = '';
+      newTaxType.value = 'composite';
+      document.getElementById('newTaxPresetRate').value = '5';
+      document.getElementById('newTaxPresetMetal').value = '3';
+      document.getElementById('newTaxPresetLabour').value = '18';
+      document.getElementById('newTaxSingleWrap').classList.remove('hidden');
+      document.getElementById('newTaxSplitWrap').classList.add('hidden');
+      savePresetBtn.textContent = 'Save Margin Option';
+    };
     document.getElementById('btnToggleAddTaxPreset').addEventListener('click', () => {
-      const opening = addTaxBox.classList.contains('hidden');
-      addTaxBox.classList.toggle('hidden', !opening);
-      if (opening) document.getElementById('newTaxPresetName').focus();
+      const opening = addTaxBox.classList.contains('hidden') || editingTaxPresetId !== null;
+      if (opening) {
+        resetTaxPresetForm();
+        addTaxBox.classList.remove('hidden');
+        document.getElementById('newTaxPresetName').focus();
+      } else {
+        addTaxBox.classList.add('hidden');
+      }
     });
     document.getElementById('btnCancelTaxPreset').addEventListener('click', () => {
+      resetTaxPresetForm();
       addTaxBox.classList.add('hidden');
     });
     newTaxType.addEventListener('change', () => {
@@ -2654,34 +2707,54 @@
       document.getElementById('newTaxSingleWrap').classList.toggle('hidden', isSplit);
       document.getElementById('newTaxSplitWrap').classList.toggle('hidden', !isSplit);
     });
-    document.getElementById('btnSaveTaxPreset').addEventListener('click', () => {
+    savePresetBtn.addEventListener('click', () => {
       const nameInput = document.getElementById('newTaxPresetName');
       const name = nameInput.value.trim();
       if (!name) {
-        showToast('Enter a name for the tax option.');
+        showToast('Enter a name for the margin option.');
         nameInput.focus();
         return;
       }
       const type = newTaxType.value === 'split' ? 'split' : 'composite';
-      const preset = {
-        id: uid(),
-        name,
-        type,
-        compositeRate: GP.clampNonNeg(document.getElementById('newTaxPresetRate').value),
-        metalRate: GP.clampNonNeg(document.getElementById('newTaxPresetMetal').value),
-        labourRate: GP.clampNonNeg(document.getElementById('newTaxPresetLabour').value),
-      };
+      const compositeRate = GP.clampNonNeg(document.getElementById('newTaxPresetRate').value);
+      const metalRate = GP.clampNonNeg(document.getElementById('newTaxPresetMetal').value);
+      const labourRate = GP.clampNonNeg(document.getElementById('newTaxPresetLabour').value);
+
       if (!Array.isArray(state.settings.customTaxPresets)) {
         state.settings.customTaxPresets = [];
       }
-      state.settings.customTaxPresets.push(preset);
-      // Preserve built-in rates before switching to the new custom preset
+
+      let preset;
+      const isEditing = Boolean(editingTaxPresetId);
+      if (isEditing) {
+        preset = state.settings.customTaxPresets.find((x) => x.id === editingTaxPresetId);
+        if (preset) {
+          preset.name = name;
+          preset.type = type;
+          preset.compositeRate = compositeRate;
+          preset.metalRate = metalRate;
+          preset.labourRate = labourRate;
+        }
+      }
+      if (!preset) {
+        preset = {
+          id: uid(),
+          name,
+          type,
+          compositeRate,
+          metalRate,
+          labourRate,
+        };
+        state.settings.customTaxPresets.push(preset);
+      }
+
+      // Preserve built-in rates before switching to the custom preset
       if (!state.settings.tax.activePresetId) {
         state.settings.tax.baseCompositeRate = state.settings.tax.compositeRate;
         state.settings.tax.baseMetalRate = state.settings.tax.metalRate;
         state.settings.tax.baseLabourRate = state.settings.tax.labourRate;
       }
-      // Activate the newly added tax option immediately
+      // Activate the saved/edited margin option immediately
       state.settings.tax.activePresetId = preset.id;
       state.settings.tax.mode = type;
       if (type === 'split') {
@@ -2690,13 +2763,13 @@
       } else {
         state.settings.tax.compositeRate = preset.compositeRate;
       }
-      nameInput.value = '';
+      resetTaxPresetForm();
       addTaxBox.classList.add('hidden');
       syncSettingsInputs();
       renderRateStrip();
       updateCalculatorUI();
       saveState();
-      showToast(`Added tax option "${preset.name}".`);
+      showToast(isEditing ? `Updated margin option "${preset.name}".` : `Added margin option "${preset.name}".`);
     });
 
     document.getElementById('settingCompositeTax').addEventListener('input', (e) => {

@@ -68,7 +68,7 @@
         compositeRate: 3, // India retail finished jewellery GST
         metalRate: 3, // Metal/diamond/stones GST in split mode
         labourRate: 5, // Pure job-work making charge GST (SAC 9988) in split mode
-        displayStyle: 'cgst_sgst', // 'cgst_sgst' | 'igst' | 'simple'
+        displayStyle: 'simple', // 'simple' | 'cgst_sgst' | 'igst'
         inclusive: false, // Reverse-calculate tax from tax-inclusive amount
         activePresetId: null,
       },
@@ -241,14 +241,12 @@
       if (compositeRate > 0) {
         if (displayStyle === 'cgst_sgst') {
           const halfRate = round2(compositeRate / 2);
-          const cgst = round2(totalTax / 2);
-          const sgst = round2(totalTax - cgst);
-          taxLines.push({ label: `CGST (${halfRate}%)`, rate: halfRate, amount: cgst });
-          taxLines.push({ label: `SGST (${halfRate}%)`, rate: halfRate, amount: sgst });
-        } else if (displayStyle === 'igst') {
-          taxLines.push({ label: `IGST (${compositeRate}%)`, rate: compositeRate, amount: totalTax });
+          const part1 = round2(totalTax / 2);
+          const part2 = round2(totalTax - part1);
+          taxLines.push({ label: `Margin Part 1 (${halfRate}%)`, rate: halfRate, amount: part1 });
+          taxLines.push({ label: `Margin Part 2 (${halfRate}%)`, rate: halfRate, amount: part2 });
         } else {
-          taxLines.push({ label: `Tax / GST (${compositeRate}%)`, rate: compositeRate, amount: totalTax });
+          taxLines.push({ label: `Margin (${compositeRate}%)`, rate: compositeRate, amount: totalTax });
         }
       }
 
@@ -283,26 +281,24 @@
     if (effMetalTaxable > 0 && metalRate > 0) {
       if (displayStyle === 'cgst_sgst') {
         const half = round2(metalRate / 2);
-        const cgst = round2(metalTax / 2);
-        const sgst = round2(metalTax - cgst);
-        taxLines.push({ label: `CGST Metal (${half}%)`, rate: half, amount: cgst });
-        taxLines.push({ label: `SGST Metal (${half}%)`, rate: half, amount: sgst });
+        const part1 = round2(metalTax / 2);
+        const part2 = round2(metalTax - part1);
+        taxLines.push({ label: `Metal Margin 1 (${half}%)`, rate: half, amount: part1 });
+        taxLines.push({ label: `Metal Margin 2 (${half}%)`, rate: half, amount: part2 });
       } else {
-        const prefix = displayStyle === 'igst' ? 'IGST' : 'Tax';
-        taxLines.push({ label: `${prefix} Metal (${metalRate}%)`, rate: metalRate, amount: metalTax });
+        taxLines.push({ label: `Metal Margin (${metalRate}%)`, rate: metalRate, amount: metalTax });
       }
     }
 
     if (effLabourTaxable > 0 && labourRate > 0) {
       if (displayStyle === 'cgst_sgst') {
         const half = round2(labourRate / 2);
-        const cgst = round2(labourTax / 2);
-        const sgst = round2(labourTax - cgst);
-        taxLines.push({ label: `CGST Labour (${half}%)`, rate: half, amount: cgst });
-        taxLines.push({ label: `SGST Labour (${half}%)`, rate: half, amount: sgst });
+        const part1 = round2(labourTax / 2);
+        const part2 = round2(labourTax - part1);
+        taxLines.push({ label: `Labour Margin 1 (${half}%)`, rate: half, amount: part1 });
+        taxLines.push({ label: `Labour Margin 2 (${half}%)`, rate: half, amount: part2 });
       } else {
-        const prefix = displayStyle === 'igst' ? 'IGST' : 'Tax';
-        taxLines.push({ label: `${prefix} Labour (${labourRate}%)`, rate: labourRate, amount: labourTax });
+        taxLines.push({ label: `Labour Margin (${labourRate}%)`, rate: labourRate, amount: labourTax });
       }
     }
 

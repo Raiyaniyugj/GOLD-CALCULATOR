@@ -1,7 +1,7 @@
 {
   "name": "Valam Fine Jewellery",
   "short_name": "Valam",
-  "description": "Gold, Diamond & GST Pricing Calculator",
+  "description": "Gold, Diamond & Margin Pricing Calculator",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
