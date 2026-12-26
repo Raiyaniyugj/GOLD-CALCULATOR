@@ -42,6 +42,12 @@
     { code: 'GBP', symbol: '£', locale: 'en-GB', name: 'British Pound (£)' },
     { code: 'EUR', symbol: '€', locale: 'en-IE', name: 'Euro (€)' },
     { code: 'SGD', symbol: 'S$', locale: 'en-SG', name: 'Singapore Dollar (S$)' },
+    { code: 'CAD', symbol: 'C$', locale: 'en-CA', name: 'Canadian Dollar (C$)' },
+    { code: 'AUD', symbol: 'A$', locale: 'en-AU', name: 'Australian Dollar (A$)' },
+    { code: 'SAR', symbol: 'SAR ', locale: 'en-SA', name: 'Saudi Riyal (SAR)' },
+    { code: 'QAR', symbol: 'QAR ', locale: 'en-QA', name: 'Qatari Riyal (QAR)' },
+    { code: 'OMR', symbol: 'OMR ', locale: 'en-OM', name: 'Omani Rial (OMR)' },
+    { code: 'KWD', symbol: 'KWD ', locale: 'en-KW', name: 'Kuwaiti Dinar (KWD)' },
   ];
 
   function createDefaultSettings() {

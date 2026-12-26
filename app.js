@@ -655,11 +655,54 @@
     return `${currencySymbol()}${value} flat`;
   }
 
+  function populateCurrencySelects() {
+    const headerSel = document.getElementById('headerCurrencySelect');
+    if (headerSel) {
+      if (headerSel.options.length !== GP.CURRENCIES.length) {
+        headerSel.innerHTML = GP.CURRENCIES.map(
+          (c) => `<option value="${c.code}">${escapeHtml(c.code)} (${escapeHtml(c.symbol.trim())})</option>`
+        ).join('');
+      }
+      headerSel.value = state.settings.currency;
+    }
+    const curSel = document.getElementById('settingCurrency');
+    if (curSel) {
+      if (curSel.options.length !== GP.CURRENCIES.length) {
+        curSel.innerHTML = GP.CURRENCIES.map((c) => `<option value="${c.code}">${escapeHtml(c.name)}</option>`).join('');
+      }
+      curSel.value = state.settings.currency;
+    }
+  }
+
   function updateCurrencySymbols() {
     const sym = currencySymbol();
     document.querySelectorAll('.currency-symbol').forEach((el) => {
       el.textContent = sym.trim();
     });
+    populateCurrencySelects();
+  }
+
+  function applyCurrencyChange(currencyCode) {
+    if (!currencyCode) return;
+    state.settings.currency = currencyCode;
+    updateCurrencySymbols();
+    renderProfileControls();
+    renderRateStrip();
+    renderQuickChips();
+    updateChargeModeLabels();
+    renderDiamondRows();
+    renderStoneRows();
+    renderPurityMasterTable();
+    renderDiamondGradesTable();
+    renderStonePresetsTable();
+    updateCalculatorUI();
+    renderBillTab();
+    if (!document.getElementById('profilesModal').classList.contains('hidden')) {
+      renderProfilesList();
+    }
+    saveState();
+    const meta = GP.getCurrencyMeta(currencyCode);
+    showToast(`Currency changed to ${meta.name}`);
   }
 
   // ==================== TABS ====================
@@ -1271,12 +1314,8 @@
       ? GP.round2(s.gold24kPerGram * 10)
       : GP.round2(s.gold24kPerGram);
 
-    // Currency dropdown
-    const curSel = document.getElementById('settingCurrency');
-    if (curSel.options.length === 0) {
-      curSel.innerHTML = GP.CURRENCIES.map((c) => `<option value="${c.code}">${escapeHtml(c.name)}</option>`).join('');
-    }
-    curSel.value = s.currency;
+    // Currency dropdowns
+    populateCurrencySelects();
 
     s.tax.mode = 'composite';
     s.tax.displayStyle = 'simple';
@@ -2012,8 +2051,23 @@
       GBP: 'Pounds',
       EUR: 'Euros',
       SGD: 'Dollars',
+      CAD: 'Dollars',
+      AUD: 'Dollars',
+      SAR: 'Riyals',
+      QAR: 'Riyals',
+      OMR: 'Rials',
+      KWD: 'Dinars',
     };
-    const minorName = isINR ? 'Paise' : 'Cents';
+    const minorNames = {
+      INR: 'Paise',
+      GBP: 'Pence',
+      AED: 'Fils',
+      SAR: 'Halalas',
+      QAR: 'Dirhams',
+      OMR: 'Baisa',
+      KWD: 'Fils',
+    };
+    const minorName = minorNames[state.settings.currency] || 'Cents';
     const words = isINR ? convertWhole(whole) : convertIntl(whole);
     const prefix = num < 0 ? 'Minus ' : '';
     const paiseStr = paise > 0 ? ` and ${belowHundred(paise)} ${minorName}` : '';
@@ -2617,14 +2671,12 @@
       saveState();
     });
 
+    const headerCurrencyEl = document.getElementById('headerCurrencySelect');
+    if (headerCurrencyEl) {
+      headerCurrencyEl.addEventListener('change', (e) => applyCurrencyChange(e.target.value));
+    }
     document.getElementById('settingCurrency').addEventListener('change', (e) => {
-      state.settings.currency = e.target.value;
-      updateCurrencySymbols();
-      updateChargeModeLabels();
-      renderRateStrip();
-      refreshAutoRatesInMaster();
-      updateCalculatorUI();
-      saveState();
+      applyCurrencyChange(e.target.value);
     });
 
     const applyDirectMarginRate = (rawVal, source) => {

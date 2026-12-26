@@ -2033,6 +2033,34 @@ select:disabled {
 .mb-20 { margin-bottom: 20px; }
 
 /* Profile Switcher & Modal */
+.currency-switcher {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+}
+
+.currency-switcher select {
+  height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.currency-switcher select:focus {
+  border: 0;
+  box-shadow: none;
+}
+
 .profile-switcher {
   display: inline-flex;
   align-items: center;
