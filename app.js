@@ -76,10 +76,10 @@
         ...(src.shop || {}),
       },
     };
-    if (!Array.isArray(settings.diamondGrades) || settings.diamondGrades.length === 0) {
-      settings.diamondGrades = clone(defaults.diamondGrades);
-    }
     if (!Array.isArray(settings.diamondProfiles) || settings.diamondProfiles.length === 0) {
+      if (!Array.isArray(settings.diamondGrades) || settings.diamondGrades.length === 0) {
+        settings.diamondGrades = clone(defaults.diamondGrades);
+      }
       settings.diamondProfiles = [
         { id: 'dia_prof_default', name: 'Default', grades: clone(settings.diamondGrades) },
       ];
@@ -87,7 +87,7 @@
       settings.diamondProfiles = settings.diamondProfiles.map((p, i) => ({
         id: p.id || uid(),
         name: (p.name || `Diamond ${i + 1}`).trim(),
-        grades: Array.isArray(p.grades) && p.grades.length > 0 ? p.grades : clone(defaults.diamondGrades),
+        grades: Array.isArray(p.grades) ? p.grades : [],
       }));
     }
     const activeDiaProf =
@@ -1874,6 +1874,15 @@
 
   function renderDiamondGradesTable() {
     const tbody = document.getElementById('diamondGradesTableBody');
+    if (!state.settings.diamondGrades || state.settings.diamondGrades.length === 0) {
+      tbody.innerHTML = `
+      <tr>
+        <td colspan="3" style="text-align:center;padding:22px 12px;color:var(--ink-muted);font-size:13px;">
+          No grades in this diamond profile yet. Click <strong>+ Add Grade</strong> above to add rates.
+        </td>
+      </tr>`;
+      return;
+    }
     tbody.innerHTML = state.settings.diamondGrades
       .map(
         (g) => `
@@ -1881,9 +1890,7 @@
         <td><input type="text" value="${escapeHtml(g.name)}" class="dg-name" /></td>
         <td><input type="number" inputmode="decimal" step="any" min="0" value="${escapeHtml(g.ratePerCt)}" class="dg-rate tabular" /></td>
         <td class="col-action">
-          <button type="button" class="icon-btn danger dg-del" title="Delete grade" ${
-            state.settings.diamondGrades.length <= 1 ? 'disabled' : ''
-          }>
+          <button type="button" class="icon-btn danger dg-del" title="Delete grade">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
           </button>
         </td>
@@ -1916,7 +1923,6 @@
         saveState();
       });
       tr.querySelector('.dg-del').addEventListener('click', () => {
-        if (state.settings.diamondGrades.length <= 1) return;
         state.settings.diamondGrades = state.settings.diamondGrades.filter((g) => g.id !== gid);
         getActiveDiamondProfile().grades = state.settings.diamondGrades;
         renderDiamondProfileControls();
@@ -3233,12 +3239,13 @@
         const active = getActiveDiamondProfile();
         const grades = copyCurrent
           ? clone(active.grades).map((g) => ({ ...g, id: uid() }))
-          : [{ id: uid(), name: 'Standard', ratePerCt: 0 }];
+          : [];
         const created = { id: uid(), name, grades };
         state.settings.diamondProfiles.push(created);
         nameInput.value = '';
+        document.getElementById('newDiaProfileCopyCurrent').checked = false;
         switchDiamondProfile(created.id);
-        showToast(`Created diamond profile "${name}".`);
+        showToast(copyCurrent ? `Created "${name}" (copied grades).` : `Created empty diamond profile "${name}".`);
       });
     }
     document.getElementById('btnAddStonePreset').addEventListener('click', () => {
