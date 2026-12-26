@@ -206,7 +206,8 @@
 
   function computeTaxSplit(metalTaxable, labourTaxable, taxConfig) {
     const mode = (taxConfig && taxConfig.mode) || 'composite';
-    const inclusive = Boolean(taxConfig && taxConfig.inclusive);
+    // Always apply direct add-on percentage (e.g. 1000 + 25% = 1250)
+    const inclusive = false;
     const displayStyle = (taxConfig && taxConfig.displayStyle) || 'cgst_sgst';
     const compositeRate = clampNonNeg(taxConfig ? taxConfig.compositeRate : 3);
     const metalRate = clampNonNeg(taxConfig ? taxConfig.metalRate : 3);

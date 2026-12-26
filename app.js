@@ -97,6 +97,7 @@
     if (settings.tax.baseLabourRate === undefined) {
       settings.tax.baseLabourRate = settings.tax.labourRate;
     }
+    settings.tax.inclusive = false;
     settings.defaultHallmarkEnabled = false;
     settings.defaultHallmarkPerPiece = 0;
     if (!settings.shop.name || settings.shop.name === 'Your Jewellery Store') {
@@ -986,7 +987,8 @@
     document.getElementById('inputDiscountMode').value = it.discountMode || 'none';
     document.getElementById('inputDiscountValue').value = it.discountValue || 0;
     document.getElementById('inputDiscountValue').disabled = (it.discountMode || 'none') === 'none';
-    document.getElementById('quickTaxInclusive').checked = Boolean(state.settings.tax.inclusive);
+    const quickTaxIncEl = document.getElementById('quickTaxInclusive');
+    if (quickTaxIncEl) quickTaxIncEl.checked = false;
 
     document.querySelectorAll('[data-weight-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.weightMode === it.weightMode);
@@ -1305,7 +1307,8 @@
     document.getElementById('settingCompositeTax').value = s.tax.compositeRate;
     document.getElementById('settingMetalTax').value = s.tax.metalRate;
     document.getElementById('settingLabourTax').value = s.tax.labourRate;
-    document.getElementById('settingTaxInclusive').checked = Boolean(s.tax.inclusive);
+    const setTaxIncEl = document.getElementById('settingTaxInclusive');
+    if (setTaxIncEl) setTaxIncEl.checked = false;
     document.getElementById('settingRoundOff').checked = Boolean(s.roundOff);
 
     document.getElementById('settingDefaultLabourMode').value = s.defaultLabour.mode;
@@ -2597,13 +2600,17 @@
       saveState();
     });
 
-    // Quick tax inclusive toggle on receipt
-    document.getElementById('quickTaxInclusive').addEventListener('change', (e) => {
-      state.settings.tax.inclusive = e.target.checked;
-      renderRateStrip();
-      updateCalculatorUI();
-      saveState();
-    });
+    // Margin is always direct add-on (e.g. 1000 + 25% = 1250)
+    const quickTaxIncBind = document.getElementById('quickTaxInclusive');
+    if (quickTaxIncBind) {
+      quickTaxIncBind.addEventListener('change', (e) => {
+        state.settings.tax.inclusive = false;
+        e.target.checked = false;
+        renderRateStrip();
+        updateCalculatorUI();
+        saveState();
+      });
+    }
 
     // Action bar buttons
     document.getElementById('btnAddToBill').addEventListener('click', handleAddOrUpdateItem);
@@ -2820,13 +2827,16 @@
       updateCalculatorUI();
       saveState();
     });
-    document.getElementById('settingTaxInclusive').addEventListener('change', (e) => {
-      state.settings.tax.inclusive = e.target.checked;
-      document.getElementById('quickTaxInclusive').checked = e.target.checked;
-      renderRateStrip();
-      updateCalculatorUI();
-      saveState();
-    });
+    const setTaxIncBind = document.getElementById('settingTaxInclusive');
+    if (setTaxIncBind) {
+      setTaxIncBind.addEventListener('change', (e) => {
+        state.settings.tax.inclusive = false;
+        e.target.checked = false;
+        renderRateStrip();
+        updateCalculatorUI();
+        saveState();
+      });
+    }
     document.getElementById('settingRoundOff').addEventListener('change', (e) => {
       state.settings.roundOff = e.target.checked;
       renderMiniBill();

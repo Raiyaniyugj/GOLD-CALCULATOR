@@ -344,10 +344,7 @@
                   </div>
 
                   <div class="more-sub-block row-between">
-                    <label class="checkbox-label" for="quickTaxInclusive">
-                      <input type="checkbox" id="quickTaxInclusive" />
-                      <span>Margin inclusive (reverse calculate from final price)</span>
-                    </label>
+                    <span class="field-hint">Margin adds directly on top (e.g. 1,000 + 25% = 1,250).</span>
                     <button type="button" class="link-btn" id="btnApplyDefaultCharges">Reset labour to default</button>
                   </div>
                 </div>
@@ -504,7 +501,7 @@
                   <input type="radio" name="taxMode" value="composite" checked />
                   <div>
                     <strong>Composite Margin</strong>
-                    <span>Single margin % applied on Gold + Labour + Diamonds + Stones.</span>
+                    <span>Adds margin % directly on top (e.g. 1,000 + 25% = 1,250).</span>
                   </div>
                 </label>
                 <label class="mode-option">
@@ -574,6 +571,7 @@
                 <input type="number" id="settingCompositeTax" inputmode="decimal" step="any" min="0" max="1000" class="tabular" />
                 <span class="suffix">%</span>
               </div>
+              <span class="field-hint">Directly added on top of subtotal — e.g. 1,000 + 25% = 1,250.</span>
             </div>
 
             <div id="taxSplitFields" class="two-col mt-16 hidden">
@@ -594,10 +592,6 @@
             </div>
 
             <div class="toggle-list mt-16">
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingTaxInclusive" />
-                <span><strong>Margin-Inclusive Mode</strong> — reverse-calculate margin from entered totals</span>
-              </label>
               <label class="checkbox-label">
                 <input type="checkbox" id="settingRoundOff" checked />
                 <span><strong>Round off</strong> final payable bill amount to nearest whole unit</span>
