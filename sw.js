@@ -1,12 +1,14 @@
 'use strict';
 
-const CACHE_NAME = 'valam-web-v1';
+const CACHE_NAME = 'valam-web-v2';
 const APP_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './pricing.js',
   './app.js',
+  './firebase-config.js',
+  './cloud-sync.js',
   './manifest.json',
   './icon.svg',
   './icon-256.png',

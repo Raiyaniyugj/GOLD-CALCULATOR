@@ -365,12 +365,47 @@
     }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      flashSavedIndicator(pcStorageConnected ? 'Saved to PC' : (WEB_ONLY ? 'Saved in browser' : 'Saved locally'));
+      if (!window.ValamCloud || !window.ValamCloud.isSignedIn()) {
+        flashSavedIndicator(pcStorageConnected ? 'Saved to PC' : (WEB_ONLY ? 'Saved in browser' : 'Saved locally'));
+      }
     } catch (_e) {
       // Storage quota or private mode fallback ignored
     }
     pushStateToPc(false);
+    if (window.ValamCloud && typeof window.ValamCloud.schedulePush === 'function') {
+      window.ValamCloud.schedulePush(state);
+    }
   }
+
+  function applyCloudState(rawState) {
+    state = hydrateState(rawState, GP.createDefaultSettings());
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_e) {
+      // ignore
+    }
+    updateCurrencySymbols();
+    renderProfileControls();
+    renderRateStrip();
+    renderQuickChips();
+    updateChargeModeLabels();
+    syncCalculatorFormInputs();
+    syncSettingsInputs();
+    if (document.getElementById('tab-bill').classList.contains('active')) {
+      renderBillTab();
+    }
+    if (!document.getElementById('profilesModal').classList.contains('hidden')) {
+      renderProfilesList();
+    }
+    pushStateToPc(true);
+  }
+
+  window.ValamApp = {
+    getState: () => state,
+    applyCloudState,
+    refreshStorageIndicator: () => updatePcStorageUI(),
+    showToast: (msg) => showToast(msg),
+  };
 
   // ==================== PROFILES ====================
   function describeProfile(profile) {
