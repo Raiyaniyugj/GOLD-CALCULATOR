@@ -85,6 +85,9 @@
     if (!Array.isArray(settings.customTaxPresets)) {
       settings.customTaxPresets = [];
     }
+    if (!settings.customFxRates || typeof settings.customFxRates !== 'object') {
+      settings.customFxRates = {};
+    }
     if (settings.tax.activePresetId === undefined) {
       settings.tax.activePresetId = null;
     }
@@ -655,11 +658,25 @@
     return `${currencySymbol()}${value} flat`;
   }
 
+  function getEffectiveFxRate(code) {
+    if (code === 'INR') return 1;
+    const customInr = state && state.settings && state.settings.customFxRates && Number(state.settings.customFxRates[code]);
+    if (customInr && customInr > 0) return 1 / customInr;
+    return Number(fxRates[code]) || 0;
+  }
+
+  function getInrPerUnit(code) {
+    if (code === 'INR') return 1;
+    const customInr = state && state.settings && state.settings.customFxRates && Number(state.settings.customFxRates[code]);
+    if (customInr && customInr > 0) return customInr;
+    const r = Number(fxRates[code]);
+    return r > 0 ? 1 / r : 0;
+  }
+
   function formatFxPriceTag(code) {
     if (code === 'INR') return 'Base';
-    const r = Number(fxRates[code]);
-    if (!r || r <= 0) return '';
-    const inrPerUnit = 1 / r;
+    const inrPerUnit = getInrPerUnit(code);
+    if (!inrPerUnit || inrPerUnit <= 0) return '';
     return `₹${inrPerUnit >= 10 ? inrPerUnit.toFixed(2) : inrPerUnit.toFixed(3)}`;
   }
 
@@ -779,8 +796,8 @@
   }
 
   function convertStateAmounts(fromCode, toCode) {
-    const rFrom = Number(fxRates[fromCode]) || 0;
-    const rTo = Number(fxRates[toCode]) || 0;
+    const rFrom = getEffectiveFxRate(fromCode);
+    const rTo = getEffectiveFxRate(toCode);
     if (!rFrom || !rTo || fromCode === toCode) return false;
     const ratio = rTo / rFrom;
     const s = state.settings;
@@ -858,10 +875,53 @@
     const meta = GP.getCurrencyMeta(currencyCode);
     if (ratio) {
       const rateNote = `1 ${oldCode} = ${ratio >= 1 ? ratio.toFixed(2) : ratio.toFixed(4)} ${currencyCode}`;
-      showToast(`Converted ${oldCode} → ${meta.code} (${rateNote}${fxRatesIsLive ? ' · live' : ' · saved rate'})`);
+      const isCustomUsed = Boolean(
+        (state.settings.customFxRates && state.settings.customFxRates[oldCode]) ||
+          (state.settings.customFxRates && state.settings.customFxRates[currencyCode])
+      );
+      showToast(`Converted ${oldCode} → ${meta.code} (${rateNote}${isCustomUsed ? ' · custom' : fxRatesIsLive ? ' · live' : ' · saved rate'})`);
     } else {
       showToast(`Currency changed to ${meta.name}`);
     }
+  }
+
+  function renderFxModal() {
+    const list = document.getElementById('fxRatesList');
+    if (!list) return;
+    const customMap = (state.settings && state.settings.customFxRates) || {};
+    list.innerHTML = GP.CURRENCIES.filter((c) => c.code !== 'INR')
+      .map((c) => {
+        const liveInr = Number(fxRates[c.code]) > 0 ? 1 / Number(fxRates[c.code]) : 0;
+        const customInr = Number(customMap[c.code]);
+        const isCustom = customInr > 0;
+        const val = isCustom ? customInr : liveInr;
+        const displayVal = val ? Number(val.toFixed(val >= 10 ? 2 : 3)) : '';
+        const liveStr = liveInr ? `Live: ₹${liveInr >= 10 ? liveInr.toFixed(2) : liveInr.toFixed(3)}` : '';
+        return `
+        <div class="fx-rate-row">
+          <div class="fx-rate-info">
+            <strong>${escapeHtml(c.code)} (${escapeHtml(c.symbol.trim())})${isCustom ? ' <span class="fx-custom-badge">Custom</span>' : ''}</strong>
+            <span>${escapeHtml(c.name.replace(/\s*\([^)]*\)$/, ''))}${liveStr ? ` · ${escapeHtml(liveStr)}` : ''}</span>
+          </div>
+          <div class="fx-rate-input-wrap">
+            <span class="prefix">₹</span>
+            <input type="number" class="fx-rate-input tabular" data-code="${escapeHtml(c.code)}" inputmode="decimal" step="any" min="0.0001" value="${escapeHtml(displayVal)}" aria-label="INR price for 1 ${escapeHtml(c.code)}" />
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function openFxModal() {
+    const modal = document.getElementById('fxModal');
+    if (!modal) return;
+    renderFxModal();
+    modal.classList.remove('hidden');
+  }
+
+  function closeFxModal() {
+    const modal = document.getElementById('fxModal');
+    if (modal) modal.classList.add('hidden');
   }
 
   // ==================== TABS ====================
@@ -2837,6 +2897,95 @@
     document.getElementById('settingCurrency').addEventListener('change', (e) => {
       applyCurrencyChange(e.target.value);
     });
+
+    // Currency Exchange Prices Editor Modal
+    const btnEditFx = document.getElementById('btnEditCurrencyRates');
+    if (btnEditFx) btnEditFx.addEventListener('click', openFxModal);
+    const btnSettingsEditFx = document.getElementById('btnSettingsEditFx');
+    if (btnSettingsEditFx) btnSettingsEditFx.addEventListener('click', openFxModal);
+    const btnCloseFx = document.getElementById('btnCloseFx');
+    if (btnCloseFx) btnCloseFx.addEventListener('click', closeFxModal);
+    const btnCancelFx = document.getElementById('btnCancelFx');
+    if (btnCancelFx) btnCancelFx.addEventListener('click', closeFxModal);
+    const fxModal = document.getElementById('fxModal');
+    if (fxModal) {
+      fxModal.addEventListener('click', (e) => {
+        if (e.target === fxModal) closeFxModal();
+      });
+    }
+    const btnResetFxLive = document.getElementById('btnResetFxLive');
+    if (btnResetFxLive) {
+      btnResetFxLive.addEventListener('click', async () => {
+        const curCode = state.settings.currency || 'INR';
+        const oldInrPerCur = getInrPerUnit(curCode);
+        state.settings.customFxRates = {};
+        await refreshLiveFxRates();
+        const newInrPerCur = getInrPerUnit(curCode);
+        if (curCode !== 'INR' && oldInrPerCur > 0 && newInrPerCur > 0 && Math.abs(oldInrPerCur - newInrPerCur) > 0.0001) {
+          // Keep underlying INR value identical when active rate changes
+          const ratio = oldInrPerCur / newInrPerCur;
+          const s = state.settings;
+          s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
+          if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
+          if (Array.isArray(s.diamondGrades)) s.diamondGrades.forEach((g) => { g.ratePerCt = convertAmount(g.ratePerCt, ratio); });
+          if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
+          if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
+          convertItemMonetaryFields(state.currentItem, ratio);
+          if (Array.isArray(state.billItems)) state.billItems.forEach((it) => convertItemMonetaryFields(it, ratio));
+          if (Array.isArray(state.oldGoldLines)) state.oldGoldLines.forEach((og) => { if (og.customRatePerGram) og.customRatePerGram = convertAmount(og.customRatePerGram, ratio); });
+        }
+        renderFxModal();
+        populateCurrencySelects();
+        renderRateStrip();
+        syncCalculatorFormInputs();
+        syncSettingsInputs();
+        updateCalculatorUI();
+        renderBillTab();
+        saveState();
+        showToast('Reset to live market exchange rates.');
+      });
+    }
+    const btnSaveFx = document.getElementById('btnSaveFx');
+    if (btnSaveFx) {
+      btnSaveFx.addEventListener('click', () => {
+        const curCode = state.settings.currency || 'INR';
+        const oldInrPerCur = getInrPerUnit(curCode);
+        const nextCustom = {};
+        document.querySelectorAll('#fxRatesList .fx-rate-input').forEach((inp) => {
+          const code = inp.dataset.code;
+          const val = parseFloat(inp.value);
+          const liveInr = Number(fxRates[code]) > 0 ? 1 / Number(fxRates[code]) : 0;
+          if (!Number.isFinite(val) || val <= 0) return;
+          // Only mark as custom if user actually changed it from the live rate
+          if (!liveInr || Math.abs(val - liveInr) > 0.005) {
+            nextCustom[code] = val;
+          }
+        });
+        state.settings.customFxRates = nextCustom;
+        const newInrPerCur = getInrPerUnit(curCode);
+        if (curCode !== 'INR' && oldInrPerCur > 0 && newInrPerCur > 0 && Math.abs(oldInrPerCur - newInrPerCur) > 0.0001) {
+          const ratio = oldInrPerCur / newInrPerCur;
+          const s = state.settings;
+          s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
+          if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
+          if (Array.isArray(s.diamondGrades)) s.diamondGrades.forEach((g) => { g.ratePerCt = convertAmount(g.ratePerCt, ratio); });
+          if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
+          if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
+          convertItemMonetaryFields(state.currentItem, ratio);
+          if (Array.isArray(state.billItems)) state.billItems.forEach((it) => convertItemMonetaryFields(it, ratio));
+          if (Array.isArray(state.oldGoldLines)) state.oldGoldLines.forEach((og) => { if (og.customRatePerGram) og.customRatePerGram = convertAmount(og.customRatePerGram, ratio); });
+        }
+        populateCurrencySelects();
+        renderRateStrip();
+        syncCalculatorFormInputs();
+        syncSettingsInputs();
+        updateCalculatorUI();
+        renderBillTab();
+        saveState();
+        closeFxModal();
+        showToast('Saved custom currency prices.');
+      });
+    }
 
     const applyDirectMarginRate = (rawVal, source) => {
       const val = GP.clampNonNeg(rawVal);

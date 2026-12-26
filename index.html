@@ -77,6 +77,9 @@
         <div class="topbar-actions">
           <div class="currency-switcher" title="Change currency across the entire app">
             <select id="headerCurrencySelect" aria-label="Active currency"></select>
+            <button type="button" class="profile-manage-btn" id="btnEditCurrencyRates" title="Edit currency exchange prices" aria-label="Edit currency exchange prices">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            </button>
           </div>
           <div class="profile-switcher" title="Switch or create rate profiles">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -486,7 +489,10 @@
             <div class="two-col">
               <div class="field">
                 <label for="settingCurrency">Currency</label>
-                <select id="settingCurrency"></select>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <select id="settingCurrency" style="flex:1"></select>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnSettingsEditFx">Edit Prices</button>
+                </div>
               </div>
               <div class="field">
                 <label for="settingCompositeTax">Margin (%)</label>
@@ -802,6 +808,31 @@
         </div>
 
         <div id="authMessage" class="auth-message hidden" role="alert"></div>
+      </div>
+    </div>
+
+    <!-- Currency Exchange Rates Modal -->
+    <div id="fxModal" class="modal-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="fxModalTitle">
+      <div class="modal-card modal-card-sm">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title" id="fxModalTitle">Currency Exchange Prices</h2>
+            <p class="modal-sub">Set your own price for 1 unit of each currency in INR (₹). Syncs across all devices.</p>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseFx" aria-label="Close currency prices modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        </div>
+
+        <div id="fxRatesList" class="fx-rates-list"></div>
+
+        <div class="fx-modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="btnResetFxLive">Reset to Live Rates</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCancelFx">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveFx">Save Prices</button>
+          </div>
+        </div>
       </div>
     </div>
 
