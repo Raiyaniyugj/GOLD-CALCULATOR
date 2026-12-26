@@ -268,13 +268,17 @@
 
               <div class="section-sep"></div>
 
-              <!-- Section 4: Margin Summary Line -->
+              <!-- Section 4: Margin Input Line -->
               <div class="calc-section tax-inline-row">
-                <div>
-                  <span class="section-label-sm">Margin</span>
-                  <span class="tax-inline-val" id="calcTaxInfo">3%</span>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <label class="section-label-sm" for="calcMarginInput" style="margin:0">Margin (%)</label>
+                  <div class="input-with-suffix narrow" style="max-width:120px">
+                    <input type="number" id="calcMarginInput" inputmode="decimal" step="any" min="0" max="1000" value="0" class="tabular" />
+                    <span class="suffix">%</span>
+                  </div>
+                  <span class="tax-inline-val" id="calcTaxInfo">0%</span>
                 </div>
-                <button type="button" class="link-btn" id="btnJumpTaxSettingsTop">Change</button>
+                <button type="button" class="link-btn" id="btnJumpTaxSettingsTop">Settings</button>
               </div>
 
               <!-- Collapsible More Options -->
@@ -482,112 +486,12 @@
                 <select id="settingCurrency"></select>
               </div>
               <div class="field">
-                <label for="settingTaxDisplay">Margin Breakdown Label</label>
-                <select id="settingTaxDisplay">
-                  <option value="simple">Simple Margin (%)</option>
-                  <option value="cgst_sgst">Split Half (Margin 1 + Margin 2)</option>
-                  <option value="igst">Single Line Margin</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field mt-16">
-              <div class="section-head compact-head">
-                <label style="margin:0">Margin Calculation Mode</label>
-                <button type="button" class="btn btn-outline btn-sm" id="btnToggleAddTaxPreset">+ Add Option</button>
-              </div>
-              <div class="tax-mode-cards" id="taxModeCards">
-                <label class="mode-option">
-                  <input type="radio" name="taxMode" value="composite" checked />
-                  <div>
-                    <strong>Composite Margin</strong>
-                    <span>Adds margin % directly on top (e.g. 1,000 + 25% = 1,250).</span>
-                  </div>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="taxMode" value="split" />
-                  <div>
-                    <strong>Separate Rates (Metal + Labour)</strong>
-                    <span>e.g. 3% margin on gold/stones &amp; 5% margin on making charges.</span>
-                  </div>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="taxMode" value="none" />
-                  <div>
-                    <strong>No Margin / Cost Only</strong>
-                    <span>0% margin applied. Useful for rough quotes.</span>
-                  </div>
-                </label>
-                <div id="customTaxPresetsList" class="tax-mode-cards"></div>
-              </div>
-
-              <div id="addTaxPresetBox" class="add-tax-box hidden">
-                <div class="add-tax-row">
-                  <div class="field">
-                    <label for="newTaxPresetName">Option Name</label>
-                    <input type="text" id="newTaxPresetName" placeholder="e.g. Margin 5%, Gold 3% + Lab 18%" maxlength="36" />
-                  </div>
-                  <div class="field">
-                    <label for="newTaxPresetType">Type</label>
-                    <select id="newTaxPresetType">
-                      <option value="composite">Single Rate (%)</option>
-                      <option value="split">Metal % + Labour %</option>
-                    </select>
-                  </div>
-                </div>
-                <div id="newTaxSingleWrap" class="field">
-                  <label for="newTaxPresetRate">Margin (%)</label>
-                  <div class="input-with-suffix narrow">
-                    <input type="number" id="newTaxPresetRate" inputmode="decimal" step="any" min="0" max="1000" value="5" class="tabular" />
-                    <span class="suffix">%</span>
-                  </div>
-                </div>
-                <div id="newTaxSplitWrap" class="two-col hidden">
-                  <div class="field">
-                    <label for="newTaxPresetMetal">Metal / Diamond Margin (%)</label>
-                    <div class="input-with-suffix">
-                      <input type="number" id="newTaxPresetMetal" inputmode="decimal" step="any" min="0" max="1000" value="3" class="tabular" />
-                      <span class="suffix">%</span>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label for="newTaxPresetLabour">Labour / Making Margin (%)</label>
-                    <div class="input-with-suffix">
-                      <input type="number" id="newTaxPresetLabour" inputmode="decimal" step="any" min="0" max="1000" value="18" class="tabular" />
-                      <span class="suffix">%</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="add-tax-actions">
-                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveTaxPreset">Save Margin Option</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btnCancelTaxPreset">Cancel</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="taxCompositeFields" class="field mt-16">
-              <label for="settingCompositeTax">Composite Margin Rate (%)</label>
-              <div class="input-with-suffix narrow">
-                <input type="number" id="settingCompositeTax" inputmode="decimal" step="any" min="0" max="1000" class="tabular" />
-                <span class="suffix">%</span>
-              </div>
-              <span class="field-hint">Directly added on top of subtotal — e.g. 1,000 + 25% = 1,250.</span>
-            </div>
-
-            <div id="taxSplitFields" class="two-col mt-16 hidden">
-              <div class="field">
-                <label for="settingMetalTax">Metal / Diamond / Stones Margin (%)</label>
+                <label for="settingCompositeTax">Margin (%)</label>
                 <div class="input-with-suffix">
-                  <input type="number" id="settingMetalTax" inputmode="decimal" step="any" min="0" max="1000" class="tabular" />
+                  <input type="number" id="settingCompositeTax" inputmode="decimal" step="any" min="0" max="1000" class="tabular" />
                   <span class="suffix">%</span>
                 </div>
-              </div>
-              <div class="field">
-                <label for="settingLabourTax">Labour / Making Margin (%)</label>
-                <div class="input-with-suffix">
-                  <input type="number" id="settingLabourTax" inputmode="decimal" step="any" min="0" max="1000" class="tabular" />
-                  <span class="suffix">%</span>
-                </div>
+                <span class="field-hint">Directly added on top — e.g. 1,000 + 25% = 1,250. Enter 0 for no margin.</span>
               </div>
             </div>
 

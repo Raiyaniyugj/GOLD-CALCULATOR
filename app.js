@@ -97,6 +97,9 @@
     if (settings.tax.baseLabourRate === undefined) {
       settings.tax.baseLabourRate = settings.tax.labourRate;
     }
+    settings.tax.mode = 'composite';
+    settings.tax.displayStyle = 'simple';
+    settings.tax.activePresetId = null;
     settings.tax.inclusive = false;
     settings.defaultHallmarkEnabled = false;
     settings.defaultHallmarkPerPiece = 0;
@@ -427,11 +430,7 @@
         : `Labour ${sym}${lab.value} flat`;
     const tax = s.tax;
     const taxStr =
-      tax.mode === 'none'
-        ? 'No margin'
-        : tax.mode === 'split'
-        ? `Margin ${tax.metalRate}%+${tax.labourRate}%`
-        : `Margin ${tax.compositeRate}%`;
+      Number(tax.compositeRate) > 0 ? `Margin ${tax.compositeRate}%` : 'No margin';
     return `${goldStr} · ${labStr} · ${taxStr}`;
   }
 
@@ -644,16 +643,8 @@
   }
 
   function getTaxSummaryLabel() {
-    const t = state.settings.tax;
-    if (t.mode === 'none') return 'No Margin (0%)';
-    const inc = t.inclusive ? ' Incl.' : '';
-    const customList = state.settings.customTaxPresets || [];
-    const activePreset = t.activePresetId ? customList.find((p) => p.id === t.activePresetId) : null;
-    if (activePreset) {
-      return `${activePreset.name}${inc}`;
-    }
-    if (t.mode === 'split') return `Margin ${t.metalRate}% + ${t.labourRate}%${inc}`;
-    return `Margin ${t.compositeRate}%${inc}`;
+    const rate = GP.clampNonNeg(state.settings.tax.compositeRate);
+    return rate > 0 ? `Margin ${rate}%` : 'No Margin (0%)';
   }
 
   function formatModeSummary(mode, value) {
@@ -1058,19 +1049,15 @@
       warnEl.classList.add('hidden');
     }
 
-    // Inline margin summary
+    // Inline margin input + summary
+    const marginRate = GP.clampNonNeg(state.settings.tax.compositeRate);
+    const calcMarginEl = document.getElementById('calcMarginInput');
+    if (calcMarginEl && document.activeElement !== calcMarginEl) {
+      calcMarginEl.value = marginRate;
+    }
     const taxEl = document.getElementById('calcTaxInfo');
     if (taxEl) {
-      const t = state.settings.tax;
-      if (t.mode === 'none') {
-        taxEl.textContent = 'No Margin (0%)';
-      } else if (t.mode === 'split') {
-        taxEl.textContent = `${t.metalRate}% Metal + ${t.labourRate}% Labour${t.inclusive ? ' (Incl.)' : ''}`;
-      } else {
-        const half = GP.round2(t.compositeRate / 2);
-        const detail = t.displayStyle === 'cgst_sgst' ? ` (Part 1 ${half}% + Part 2 ${half}%)` : '';
-        taxEl.textContent = `${t.compositeRate}%${detail}${t.inclusive ? ' Incl.' : ''}`;
-      }
+      taxEl.textContent = marginRate > 0 ? `+${marginRate}% directly added` : 'No margin (0%)';
     }
 
     // Diamond row computed previews
@@ -1291,30 +1278,18 @@
     }
     curSel.value = s.currency;
 
-    document.getElementById('settingTaxDisplay').value = s.tax.displayStyle;
-    const isCustomActive = Boolean(
-      s.tax.activePresetId && (s.customTaxPresets || []).some((p) => p.id === s.tax.activePresetId)
-    );
-    document.querySelectorAll('input[name="taxMode"]').forEach((r) => {
-      if (r.dataset.presetId) {
-        r.checked = isCustomActive && r.dataset.presetId === s.tax.activePresetId;
-      } else {
-        r.checked = !isCustomActive && r.value === s.tax.mode;
-      }
-    });
-    document.getElementById('taxCompositeFields').classList.toggle('hidden', s.tax.mode !== 'composite');
-    document.getElementById('taxSplitFields').classList.toggle('hidden', s.tax.mode !== 'split');
+    s.tax.mode = 'composite';
+    s.tax.displayStyle = 'simple';
+    s.tax.inclusive = false;
+    s.tax.activePresetId = null;
     document.getElementById('settingCompositeTax').value = s.tax.compositeRate;
-    document.getElementById('settingMetalTax').value = s.tax.metalRate;
-    document.getElementById('settingLabourTax').value = s.tax.labourRate;
-    const setTaxIncEl = document.getElementById('settingTaxInclusive');
-    if (setTaxIncEl) setTaxIncEl.checked = false;
+    const calcMarginEl = document.getElementById('calcMarginInput');
+    if (calcMarginEl) calcMarginEl.value = s.tax.compositeRate;
     document.getElementById('settingRoundOff').checked = Boolean(s.roundOff);
 
     document.getElementById('settingDefaultLabourMode').value = s.defaultLabour.mode;
     document.getElementById('settingDefaultLabourValue').value = s.defaultLabour.value;
 
-    renderCustomTaxPresets();
     renderPurityMasterTable();
     renderDiamondGradesTable();
     renderStonePresetsTable();
@@ -2652,181 +2627,31 @@
       saveState();
     });
 
-    document.getElementById('settingTaxDisplay').addEventListener('change', (e) => {
-      state.settings.tax.displayStyle = e.target.value;
-      updateCalculatorUI();
-      saveState();
-    });
-
-    document.querySelectorAll('input[name="taxMode"]').forEach((r) => {
-      r.addEventListener('change', (e) => {
-        if (e.target.dataset.presetId) return;
-        const wasCustom = Boolean(state.settings.tax.activePresetId);
-        state.settings.tax.activePresetId = null;
-        state.settings.tax.mode = e.target.value;
-        if (wasCustom) {
-          state.settings.tax.compositeRate = state.settings.tax.baseCompositeRate ?? 3;
-          state.settings.tax.metalRate = state.settings.tax.baseMetalRate ?? 3;
-          state.settings.tax.labourRate = state.settings.tax.baseLabourRate ?? 5;
-          document.getElementById('settingCompositeTax').value = state.settings.tax.compositeRate;
-          document.getElementById('settingMetalTax').value = state.settings.tax.metalRate;
-          document.getElementById('settingLabourTax').value = state.settings.tax.labourRate;
-        }
-        document.getElementById('taxCompositeFields').classList.toggle('hidden', e.target.value !== 'composite');
-        document.getElementById('taxSplitFields').classList.toggle('hidden', e.target.value !== 'split');
-        renderRateStrip();
-        updateCalculatorUI();
-        saveState();
-      });
-    });
-
-    // Add / Edit Custom Margin Option form
-    const addTaxBox = document.getElementById('addTaxPresetBox');
-    const newTaxType = document.getElementById('newTaxPresetType');
-    const savePresetBtn = document.getElementById('btnSaveTaxPreset');
-    const resetTaxPresetForm = () => {
-      editingTaxPresetId = null;
-      document.getElementById('newTaxPresetName').value = '';
-      newTaxType.value = 'composite';
-      document.getElementById('newTaxPresetRate').value = '5';
-      document.getElementById('newTaxPresetMetal').value = '3';
-      document.getElementById('newTaxPresetLabour').value = '18';
-      document.getElementById('newTaxSingleWrap').classList.remove('hidden');
-      document.getElementById('newTaxSplitWrap').classList.add('hidden');
-      savePresetBtn.textContent = 'Save Margin Option';
-    };
-    document.getElementById('btnToggleAddTaxPreset').addEventListener('click', () => {
-      const opening = addTaxBox.classList.contains('hidden') || editingTaxPresetId !== null;
-      if (opening) {
-        resetTaxPresetForm();
-        addTaxBox.classList.remove('hidden');
-        document.getElementById('newTaxPresetName').focus();
-      } else {
-        addTaxBox.classList.add('hidden');
-      }
-    });
-    document.getElementById('btnCancelTaxPreset').addEventListener('click', () => {
-      resetTaxPresetForm();
-      addTaxBox.classList.add('hidden');
-    });
-    newTaxType.addEventListener('change', () => {
-      const isSplit = newTaxType.value === 'split';
-      document.getElementById('newTaxSingleWrap').classList.toggle('hidden', isSplit);
-      document.getElementById('newTaxSplitWrap').classList.toggle('hidden', !isSplit);
-    });
-    savePresetBtn.addEventListener('click', () => {
-      const nameInput = document.getElementById('newTaxPresetName');
-      const name = nameInput.value.trim();
-      if (!name) {
-        showToast('Enter a name for the margin option.');
-        nameInput.focus();
-        return;
-      }
-      const type = newTaxType.value === 'split' ? 'split' : 'composite';
-      const compositeRate = GP.clampNonNeg(document.getElementById('newTaxPresetRate').value);
-      const metalRate = GP.clampNonNeg(document.getElementById('newTaxPresetMetal').value);
-      const labourRate = GP.clampNonNeg(document.getElementById('newTaxPresetLabour').value);
-
-      if (!Array.isArray(state.settings.customTaxPresets)) {
-        state.settings.customTaxPresets = [];
-      }
-
-      let preset;
-      const isEditing = Boolean(editingTaxPresetId);
-      if (isEditing) {
-        preset = state.settings.customTaxPresets.find((x) => x.id === editingTaxPresetId);
-        if (preset) {
-          preset.name = name;
-          preset.type = type;
-          preset.compositeRate = compositeRate;
-          preset.metalRate = metalRate;
-          preset.labourRate = labourRate;
-        }
-      }
-      if (!preset) {
-        preset = {
-          id: uid(),
-          name,
-          type,
-          compositeRate,
-          metalRate,
-          labourRate,
-        };
-        state.settings.customTaxPresets.push(preset);
-      }
-
-      // Preserve built-in rates before switching to the custom preset
-      if (!state.settings.tax.activePresetId) {
-        state.settings.tax.baseCompositeRate = state.settings.tax.compositeRate;
-        state.settings.tax.baseMetalRate = state.settings.tax.metalRate;
-        state.settings.tax.baseLabourRate = state.settings.tax.labourRate;
-      }
-      // Activate the saved/edited margin option immediately
-      state.settings.tax.activePresetId = preset.id;
-      state.settings.tax.mode = type;
-      if (type === 'split') {
-        state.settings.tax.metalRate = preset.metalRate;
-        state.settings.tax.labourRate = preset.labourRate;
-      } else {
-        state.settings.tax.compositeRate = preset.compositeRate;
-      }
-      resetTaxPresetForm();
-      addTaxBox.classList.add('hidden');
-      syncSettingsInputs();
-      renderRateStrip();
-      updateCalculatorUI();
-      saveState();
-      showToast(isEditing ? `Updated margin option "${preset.name}".` : `Added margin option "${preset.name}".`);
-    });
-
-    document.getElementById('settingCompositeTax').addEventListener('input', (e) => {
-      const val = GP.clampNonNeg(e.target.value);
+    const applyDirectMarginRate = (rawVal, source) => {
+      const val = GP.clampNonNeg(rawVal);
+      state.settings.tax.mode = 'composite';
+      state.settings.tax.displayStyle = 'simple';
+      state.settings.tax.inclusive = false;
+      state.settings.tax.activePresetId = null;
       state.settings.tax.compositeRate = val;
-      if (state.settings.tax.activePresetId) {
-        const p = (state.settings.customTaxPresets || []).find((x) => x.id === state.settings.tax.activePresetId);
-        if (p && p.type === 'composite') {
-          p.compositeRate = val;
-          renderCustomTaxPresets();
-        }
-      } else {
-        state.settings.tax.baseCompositeRate = val;
-      }
+      state.settings.tax.baseCompositeRate = val;
+      const setEl = document.getElementById('settingCompositeTax');
+      const calcEl = document.getElementById('calcMarginInput');
+      if (source !== 'settings' && setEl) setEl.value = val;
+      if (source !== 'calc' && calcEl) calcEl.value = val;
       renderRateStrip();
       updateCalculatorUI();
       saveState();
-    });
-    document.getElementById('settingMetalTax').addEventListener('input', (e) => {
-      const val = GP.clampNonNeg(e.target.value);
-      state.settings.tax.metalRate = val;
-      if (state.settings.tax.activePresetId) {
-        const p = (state.settings.customTaxPresets || []).find((x) => x.id === state.settings.tax.activePresetId);
-        if (p && p.type === 'split') {
-          p.metalRate = val;
-          renderCustomTaxPresets();
-        }
-      } else {
-        state.settings.tax.baseMetalRate = val;
-      }
-      renderRateStrip();
-      updateCalculatorUI();
-      saveState();
-    });
-    document.getElementById('settingLabourTax').addEventListener('input', (e) => {
-      const val = GP.clampNonNeg(e.target.value);
-      state.settings.tax.labourRate = val;
-      if (state.settings.tax.activePresetId) {
-        const p = (state.settings.customTaxPresets || []).find((x) => x.id === state.settings.tax.activePresetId);
-        if (p && p.type === 'split') {
-          p.labourRate = val;
-          renderCustomTaxPresets();
-        }
-      } else {
-        state.settings.tax.baseLabourRate = val;
-      }
-      renderRateStrip();
-      updateCalculatorUI();
-      saveState();
-    });
+    };
+
+    const settingMarginEl = document.getElementById('settingCompositeTax');
+    if (settingMarginEl) {
+      settingMarginEl.addEventListener('input', (e) => applyDirectMarginRate(e.target.value, 'settings'));
+    }
+    const calcMarginBindEl = document.getElementById('calcMarginInput');
+    if (calcMarginBindEl) {
+      calcMarginBindEl.addEventListener('input', (e) => applyDirectMarginRate(e.target.value, 'calc'));
+    }
     const setTaxIncBind = document.getElementById('settingTaxInclusive');
     if (setTaxIncBind) {
       setTaxIncBind.addEventListener('change', (e) => {
