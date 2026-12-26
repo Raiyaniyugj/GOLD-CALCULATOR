@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#181512" />
+  <meta name="description" content="Valam Fine Jewellery — Gold, Diamond & GST Pricing Calculator. Fast estimates, purity rates, making charges, and printable bills." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Valam" />
+  <meta property="og:title" content="Valam Fine Jewellery — Pricing & GST Calculator" />
+  <meta property="og:description" content="Calculate gold, diamond, stone, making charges & GST estimates instantly. Works offline as a web app." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/x-icon" href="icon.ico" />
+  <link rel="icon" type="image/png" sizes="256x256" href="icon-256.png" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-256.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Valam Fine Jewellery — Pricing &amp; GST Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h12l4 6-10 13L2 9z" />
+              <path d="M11 3 8 9l4 13 4-13-3-6" />
+              <path d="M2 9h20" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Valam</span>
+            <span class="brand-sub">Fine Jewellery</span>
+          </div>
+        </div>
+
+        <nav class="main-nav" role="tablist" aria-label="Workspace Views">
+          <button type="button" class="nav-tab active" data-tab="calculator" role="tab" aria-selected="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="10" x2="10" y2="10" />
+              <line x1="14" y1="10" x2="16" y2="10" />
+              <line x1="8" y1="14" x2="10" y2="14" />
+              <line x1="14" y1="14" x2="16" y2="14" />
+              <line x1="8" y1="18" x2="16" y2="18" />
+            </svg>
+            <span>Calculator</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="rates" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10" />
+              <path d="M18 20V4" />
+              <path d="M6 20v-4" />
+            </svg>
+            <span>Rates &amp; Tax</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="bill" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="14" y2="17" />
+            </svg>
+            <span>Bill &amp; History</span>
+            <span id="navBillBadge" class="nav-badge hidden">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="profile-switcher" title="Switch or create rate profiles">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <select id="headerProfileSelect" aria-label="Active rate profile"></select>
+            <button type="button" class="profile-manage-btn" id="btnOpenProfiles" title="Create or manage profiles" aria-label="Create or manage profiles">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+          </div>
+          <span class="saved-indicator" id="savedIndicator" title="All rates, profiles and bills auto-save in this browser">
+            <span class="dot"></span>
+            <span class="saved-text">Saved in browser</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnHeaderPrint" title="Print current estimate or bill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>Print</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Editable Rate Strip -->
+    <section class="rate-strip no-print" aria-label="Live Board Rates">
+      <div class="rate-strip-inner">
+        <div class="rate-strip-group rate-strip-gold">
+          <div class="rate-strip-label">
+            <span class="gold-dot"></span>
+            <span>24K Gold</span>
+            <div class="unit-toggle" role="group" aria-label="Gold rate unit">
+              <button type="button" class="unit-btn active" data-unit="10g">/10g</button>
+              <button type="button" class="unit-btn" data-unit="1g">/1g</button>
+            </div>
+          </div>
+          <div class="inline-rate-input-wrap">
+            <span class="inline-prefix currency-symbol">₹</span>
+            <input type="number" id="quickGold24k" inputmode="decimal" step="any" min="0" class="inline-rate-input" aria-label="24K Gold Rate" />
+          </div>
+        </div>
+
+        <div class="rate-divider"></div>
+
+        <div class="rate-pills" id="quickPurityStrip">
+          <div class="rate-pill" data-purity="22K">
+            <span class="rate-pill-k">22K <small>93%</small></span>
+            <span class="rate-pill-v tabular" id="stripRate22K">—</span>
+          </div>
+          <div class="rate-pill" data-purity="18K">
+            <span class="rate-pill-k">18K <small>76.5%</small></span>
+            <span class="rate-pill-v tabular" id="stripRate18K">—</span>
+          </div>
+          <div class="rate-pill" data-purity="14K">
+            <span class="rate-pill-k">14K <small>60%</small></span>
+            <span class="rate-pill-v tabular" id="stripRate14K">—</span>
+          </div>
+        </div>
+
+        <div class="rate-divider hide-md"></div>
+
+        <div class="rate-strip-group hide-sm">
+          <label for="quickLabourDefault" class="rate-strip-label-simple">Labour <small id="stripLabourUnit">(/g)</small></label>
+          <div class="inline-rate-input-wrap compact">
+            <input type="number" id="quickLabourDefault" inputmode="decimal" step="any" min="0" class="inline-rate-input" aria-label="Default Labour Rate" />
+          </div>
+        </div>
+
+        <button type="button" class="tax-chip" id="quickTaxChip" title="Click to configure tax settings">
+          <span class="tax-chip-dot"></span>
+          <span id="stripTaxSummary">GST 3%</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="main-container">
+      <!-- ==================== TAB 1: CALCULATOR ==================== -->
+      <section id="tab-calculator" class="tab-panel active no-print" role="tabpanel">
+        <div class="calc-grid">
+          <!-- Left: ONE Simple, Easy-to-Understand Calculator Card -->
+          <div class="calc-inputs">
+            <div class="panel-intro compact-intro">
+              <div>
+                <h1 class="page-title">Price Calculator</h1>
+                <p class="page-subtitle">Edit today&rsquo;s rate in the top bar, then just enter weight.</p>
+              </div>
+              <div id="editingBanner" class="editing-banner hidden">
+                <span>Editing bill item</span>
+                <button type="button" id="btnCancelEdit" class="link-btn">Cancel</button>
+              </div>
+            </div>
+
+            <div class="profile-pills-bar" id="calcProfileBar" aria-label="Quick switch profile"></div>
+
+            <div class="card simple-calc-card">
+              <!-- Section 1: Gold -->
+              <div class="calc-section">
+                <div class="section-head">
+                  <span class="section-label">Gold</span>
+                  <span class="card-meta tabular" id="activeGoldRateBadge">₹9,160.00 / g</span>
+                </div>
+
+                <div class="purity-selector" id="puritySelector" role="radiogroup" aria-label="Gold Purity"></div>
+
+                <div id="customPurityRow" class="custom-purity-row hidden">
+                  <label for="inputCustomPurity">Custom Purity (%)</label>
+                  <div class="input-with-suffix narrow">
+                    <input type="number" id="inputCustomPurity" inputmode="decimal" step="0.1" min="0" max="100" value="83.3" />
+                    <span class="suffix">%</span>
+                  </div>
+                  <span class="helper-text">20K = 83.3%, 23K = 95.8%</span>
+                </div>
+
+                <div id="singleNetWeightWrap" class="primary-weight-block">
+                  <label for="inputNetWeight" class="simple-label">Gold Weight (grams)</label>
+                  <div class="big-input-wrap">
+                    <input type="number" id="inputNetWeight" inputmode="decimal" step="0.001" min="0" placeholder="0.000" class="big-number-input tabular" />
+                    <span class="big-unit">g</span>
+                  </div>
+                  <div class="inline-weight-note">
+                    <span class="helper-text" id="netWeightHelper">Pure gold weight charged at today&rsquo;s rate.</span>
+                    <button type="button" class="link-btn" id="btnToggleGrossHint">Weighed with stones?</button>
+                  </div>
+                </div>
+
+                <div id="grossWeightWrap" class="primary-weight-block hidden">
+                  <div class="section-head compact-head">
+                    <label for="inputGrossWeight" class="simple-label">Total Gross Weight (grams)</label>
+                    <button type="button" class="link-btn" id="btnSwitchBackNet">Enter net weight instead</button>
+                  </div>
+                  <div class="big-input-wrap">
+                    <input type="number" id="inputGrossWeight" inputmode="decimal" step="0.001" min="0" placeholder="0.000" class="big-number-input tabular" />
+                    <span class="big-unit">g</span>
+                  </div>
+                  <span class="helper-text" id="grossWeightHelper">Diamond &amp; stone weight auto-deducted (1 ct = 0.200 g).</span>
+                </div>
+
+                <div id="weightWarning" class="inline-alert error hidden"></div>
+              </div>
+
+              <div class="section-sep"></div>
+
+              <!-- Section 2: Diamonds -->
+              <div class="calc-section">
+                <div class="section-head">
+                  <div class="section-title-group">
+                    <span class="section-label">Diamonds</span>
+                    <span class="section-meta tabular" id="diamondHeaderSummary">Optional</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamond">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                    <span>Add Diamond</span>
+                  </button>
+                </div>
+
+                <div id="diamondRowsContainer" class="line-items-list"></div>
+                <div id="diamondEmptyState" class="simple-empty hidden"></div>
+              </div>
+
+              <div class="section-sep"></div>
+
+              <!-- Section 3: Labour / Making -->
+              <div class="calc-section">
+                <div class="section-head">
+                  <span class="section-label">Labour / Making</span>
+                  <span class="charge-result tabular" id="labourCalcPreview">₹0.00</span>
+                </div>
+
+                <div class="labour-simple-row">
+                  <div class="segmented segmented-sm" id="labourModeGroup" role="group" aria-label="Labour mode">
+                    <button type="button" class="seg-btn active" data-mode="per_gram">/g</button>
+                    <button type="button" class="seg-btn" data-mode="percent">%</button>
+                    <button type="button" class="seg-btn" data-mode="flat">Flat</button>
+                    <button type="button" class="seg-btn" data-mode="none">Off</button>
+                  </div>
+                  <div class="input-with-suffix">
+                    <input type="number" id="inputLabourValue" inputmode="decimal" step="any" min="0" value="650" class="tabular" />
+                    <span class="suffix" id="labourSuffix">₹/g</span>
+                  </div>
+                </div>
+                <span class="helper-text" id="labourHelper">Charged per gram of net gold weight</span>
+              </div>
+
+              <div class="section-sep"></div>
+
+              <!-- Section 4: Tax Summary Line -->
+              <div class="calc-section tax-inline-row">
+                <div>
+                  <span class="section-label-sm">Tax (GST)</span>
+                  <span class="tax-inline-val" id="calcTaxInfo">3% (CGST 1.5% + SGST 1.5%)</span>
+                </div>
+                <button type="button" class="link-btn" id="btnJumpTaxSettingsTop">Change</button>
+              </div>
+
+              <!-- Collapsible More Options -->
+              <details class="more-options" id="moreOptionsDetails">
+                <summary class="more-options-summary">
+                  <span>More options</span>
+                  <span class="opt">(Item name, Qty, Stones, Discount, Other fee)</span>
+                </summary>
+
+                <div class="more-options-body">
+                  <div class="meta-row">
+                    <div class="field grow">
+                      <label for="inputItemName">Item Name</label>
+                      <input type="text" id="inputItemName" placeholder="e.g. Ring, Necklace, Bangle" />
+                    </div>
+                    <div class="field qty-field">
+                      <label for="inputQty">Qty</label>
+                      <input type="number" id="inputQty" inputmode="numeric" step="1" min="1" value="1" class="tabular" />
+                    </div>
+                    <div class="field huid-field">
+                      <label for="inputHuid">HUID / SKU</label>
+                      <input type="text" id="inputHuid" placeholder="Optional" maxlength="16" />
+                    </div>
+                  </div>
+
+                  <div class="more-sub-block">
+                    <div class="section-head compact-head">
+                      <span class="field-label-sm">Weight Entry Mode</span>
+                      <div class="segmented segmented-sm" role="group" aria-label="Weight entry mode">
+                        <button type="button" class="seg-btn active" data-weight-mode="net">Net Gold Wt</button>
+                        <button type="button" class="seg-btn" data-weight-mode="gross">Gross Wt (auto-deduct)</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="more-sub-block">
+                    <div class="section-head compact-head">
+                      <span class="field-label-sm">Gemstones / Other Stones <span class="opt tabular" id="stoneHeaderSummary"></span></span>
+                      <button type="button" class="btn btn-outline btn-sm" id="btnAddStone">+ Add Stone</button>
+                    </div>
+                    <div id="stoneQuickChips" class="quick-chips mb-8"></div>
+                    <div id="stoneRowsContainer" class="line-items-list"></div>
+                    <div id="stoneEmptyState" class="simple-empty hidden"></div>
+                  </div>
+
+                  <div class="two-col">
+                    <div class="field">
+                      <label for="inputOtherFee">Other Charge (per pc)</label>
+                      <div class="input-with-prefix">
+                        <span class="prefix currency-symbol">₹</span>
+                        <input type="number" id="inputOtherFee" inputmode="decimal" step="any" min="0" value="0" class="tabular" />
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="inputDiscountValue">Discount</label>
+                      <div class="discount-combo">
+                        <select id="inputDiscountMode" aria-label="Discount type">
+                          <option value="none">None</option>
+                          <option value="labour_percent">% off Labour</option>
+                          <option value="total_percent">% off Total</option>
+                          <option value="flat">Flat Amount</option>
+                        </select>
+                        <input type="number" id="inputDiscountValue" inputmode="decimal" step="any" min="0" value="0" class="tabular" disabled />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="more-sub-block row-between">
+                    <label class="checkbox-label" for="quickTaxInclusive">
+                      <input type="checkbox" id="quickTaxInclusive" />
+                      <span>Tax inclusive (reverse calculate from final price)</span>
+                    </label>
+                    <button type="button" class="link-btn" id="btnApplyDefaultCharges">Reset labour to default</button>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Simple Bottom Actions -->
+              <div class="calc-simple-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="btnAddToBill">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                  <span id="btnAddToBillLabel">Add to Bill</span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="btnResetItem">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Clean Dark Price Summary Card -->
+          <aside class="calc-sidebar">
+            <div class="receipt-card" aria-live="polite">
+              <div class="receipt-head">
+                <div>
+                  <span class="receipt-eyebrow">Price Summary</span>
+                  <h3 class="receipt-item-name" id="receiptItemName">Estimate</h3>
+                </div>
+                <span class="receipt-pill" id="receiptPurityBadge">22K · 93%</span>
+              </div>
+
+              <div class="receipt-weight-strip hidden" id="receiptWeightStrip">
+                <div>
+                  <span class="rw-label">Gross Wt</span>
+                  <strong class="rw-val tabular" id="rcGrossWt">0.000 g</strong>
+                </div>
+                <div>
+                  <span class="rw-label">Stones</span>
+                  <strong class="rw-val tabular" id="rcStoneWt">0.000 g</strong>
+                </div>
+                <div>
+                  <span class="rw-label">Net Gold</span>
+                  <strong class="rw-val gold tabular" id="rcNetWt">0.000 g</strong>
+                </div>
+              </div>
+
+              <div class="receipt-lines" id="receiptLines"></div>
+
+              <div class="receipt-total-block">
+                <div class="receipt-total-row">
+                  <span class="total-label" id="receiptTotalLabel">Total Price</span>
+                  <span class="total-sub tabular" id="receiptEffectiveRate"></span>
+                </div>
+                <div class="receipt-grand-amount tabular" id="receiptGrandTotal">₹0.00</div>
+              </div>
+
+              <div class="receipt-footer-btns">
+                <button type="button" class="btn btn-gold-solid full" id="btnSidebarAddToBill">Add to Bill</button>
+                <button type="button" class="btn btn-obsidian-outline" id="btnSidebarCopy" title="Copy formatted quote for WhatsApp">Copy Quote</button>
+              </div>
+            </div>
+
+            <!-- Compact Bill Cart Preview (shown only when items exist) -->
+            <div class="mini-bill-card hidden" id="miniBillCard">
+              <div class="mini-bill-head">
+                <div>
+                  <h4 class="mini-bill-title">Current Bill</h4>
+                  <span class="mini-bill-sub" id="miniBillSub"></span>
+                </div>
+                <span class="mini-bill-total tabular" id="miniBillTotal">₹0</span>
+              </div>
+              <div id="miniBillItems" class="mini-bill-items"></div>
+              <div id="miniBillActions" class="mini-bill-actions">
+                <button type="button" class="btn btn-outline btn-sm full" id="btnGoToBill">Open Bill &amp; Print</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: RATES & TAX ==================== -->
+      <section id="tab-rates" class="tab-panel no-print" role="tabpanel">
+        <div class="panel-intro">
+          <div>
+            <h1 class="page-title">Master Rate Board &amp; Tax Settings</h1>
+            <p class="page-subtitle">Configure your daily gold rates, diamond grade table, default labour, and GST rules. Changes save automatically.</p>
+          </div>
+          <div class="intro-actions">
+            <div class="profile-pills-bar inline" id="ratesProfileBar" aria-label="Quick switch profile"></div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRatesManageProfiles">Manage</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnResetSettings">Reset Defaults</button>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Gold Rate Master -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Gold Base Rates</h2>
+              <div class="unit-toggle light" role="group" aria-label="Gold rate display unit">
+                <button type="button" class="unit-btn active" data-unit="10g">Per 10g</button>
+                <button type="button" class="unit-btn" data-unit="1g">Per 1g</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="settingGold24k">24K Pure Gold Rate (<span class="unit-label-text">per 10g</span>)</label>
+              <div class="big-input-wrap compact-big">
+                <span class="big-prefix currency-symbol">₹</span>
+                <input type="number" id="settingGold24k" inputmode="decimal" step="any" min="0" class="big-number-input tabular" />
+              </div>
+              <span class="helper-text">Other purities auto-calculate using your factors (22K = 93%, 18K = 76.5%, 14K = 60%, 9K = 42%). Leave overrides blank to auto-derive.</span>
+            </div>
+
+            <div class="table-wrap mt-16">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Purity</th>
+                    <th>Factor</th>
+                    <th>Auto Rate (/g)</th>
+                    <th>Manual Override (/g)</th>
+                  </tr>
+                </thead>
+                <tbody id="purityMasterTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tax (GST) & Currency -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Tax (GST) &amp; Currency</h2>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="settingCurrency">Currency</label>
+                <select id="settingCurrency"></select>
+              </div>
+              <div class="field">
+                <label for="settingTaxDisplay">Tax Breakdown Label</label>
+                <select id="settingTaxDisplay">
+                  <option value="cgst_sgst">CGST + SGST (Split Half)</option>
+                  <option value="igst">IGST (Inter-state)</option>
+                  <option value="simple">Simple Tax / GST</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field mt-16">
+              <div class="section-head compact-head">
+                <label style="margin:0">Tax Calculation Mode</label>
+                <button type="button" class="btn btn-outline btn-sm" id="btnToggleAddTaxPreset">+ Add Option</button>
+              </div>
+              <div class="tax-mode-cards" id="taxModeCards">
+                <label class="mode-option">
+                  <input type="radio" name="taxMode" value="composite" checked />
+                  <div>
+                    <strong>Composite Retail (3%)</strong>
+                    <span>Standard finished jewellery GST on Gold + Labour + Diamonds + Stones.</span>
+                  </div>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="taxMode" value="split" />
+                  <div>
+                    <strong>Separate Rates (Metal + Labour)</strong>
+                    <span>e.g. 3% on gold/stones &amp; 5% on making charges (pure job-work SAC 9988).</span>
+                  </div>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="taxMode" value="none" />
+                  <div>
+                    <strong>No Tax / Estimate Only</strong>
+                    <span>0% tax applied. Useful for rough quotes.</span>
+                  </div>
+                </label>
+                <div id="customTaxPresetsList" class="tax-mode-cards"></div>
+              </div>
+
+              <div id="addTaxPresetBox" class="add-tax-box hidden">
+                <div class="add-tax-row">
+                  <div class="field">
+                    <label for="newTaxPresetName">Option Name</label>
+                    <input type="text" id="newTaxPresetName" placeholder="e.g. VAT 5%, Gold 3% + Lab 18%" maxlength="36" />
+                  </div>
+                  <div class="field">
+                    <label for="newTaxPresetType">Type</label>
+                    <select id="newTaxPresetType">
+                      <option value="composite">Single Rate (%)</option>
+                      <option value="split">Metal % + Labour %</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="newTaxSingleWrap" class="field">
+                  <label for="newTaxPresetRate">Tax Rate (%)</label>
+                  <div class="input-with-suffix narrow">
+                    <input type="number" id="newTaxPresetRate" inputmode="decimal" step="0.1" min="0" max="100" value="5" class="tabular" />
+                    <span class="suffix">%</span>
+                  </div>
+                </div>
+                <div id="newTaxSplitWrap" class="two-col hidden">
+                  <div class="field">
+                    <label for="newTaxPresetMetal">Metal / Diamond (%)</label>
+                    <div class="input-with-suffix">
+                      <input type="number" id="newTaxPresetMetal" inputmode="decimal" step="0.1" min="0" max="100" value="3" class="tabular" />
+                      <span class="suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="newTaxPresetLabour">Labour / Making (%)</label>
+                    <div class="input-with-suffix">
+                      <input type="number" id="newTaxPresetLabour" inputmode="decimal" step="0.1" min="0" max="100" value="18" class="tabular" />
+                      <span class="suffix">%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="add-tax-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveTaxPreset">Save Tax Option</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnCancelTaxPreset">Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="taxCompositeFields" class="field mt-16">
+              <label for="settingCompositeTax">Composite Tax Rate (%)</label>
+              <div class="input-with-suffix narrow">
+                <input type="number" id="settingCompositeTax" inputmode="decimal" step="0.1" min="0" max="100" class="tabular" />
+                <span class="suffix">%</span>
+              </div>
+            </div>
+
+            <div id="taxSplitFields" class="two-col mt-16 hidden">
+              <div class="field">
+                <label for="settingMetalTax">Metal / Diamond / Stones (%)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="settingMetalTax" inputmode="decimal" step="0.1" min="0" max="100" class="tabular" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="settingLabourTax">Labour / Making (%)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="settingLabourTax" inputmode="decimal" step="0.1" min="0" max="100" class="tabular" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-list mt-16">
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingTaxInclusive" />
+                <span><strong>Tax-Inclusive Mode</strong> — reverse-calculate tax from entered totals</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingRoundOff" checked />
+                <span><strong>Round off</strong> final payable bill amount to nearest whole unit</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Diamond Rate Card -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Diamond Rate Table</h2>
+                <p class="card-desc">Set your per-carat rates once; pick any grade in the calculator and enter carats only.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAddDiamondGrade">+ Add Grade</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Grade / Quality</th>
+                    <th>Rate per Carat</th>
+                    <th class="col-action"></th>
+                  </tr>
+                </thead>
+                <tbody id="diamondGradesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Gemstone Presets -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Gemstone / Stone Presets</h2>
+                <p class="card-desc">Quick-add defaults for coloured stones, pearls, kundan, or CZ.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAddStonePreset">+ Add Preset</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Stone Name</th>
+                    <th style="min-width:74px">Unit</th>
+                    <th style="min-width:96px">Carat Weight</th>
+                    <th style="min-width:110px">Default Rate</th>
+                    <th class="col-action"></th>
+                  </tr>
+                </thead>
+                <tbody id="stonePresetsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Default Labour / Making -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Default Labour / Making</h2>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="settingDefaultLabourMode">Default Labour Mode</label>
+                <select id="settingDefaultLabourMode">
+                  <option value="per_gram">Rate per Gram</option>
+                  <option value="percent">% of Gold Value</option>
+                  <option value="flat">Flat per Piece</option>
+                  <option value="none">Off</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="settingDefaultLabourValue">Default Labour Value</label>
+                <input type="number" id="settingDefaultLabourValue" inputmode="decimal" step="any" min="0" class="tabular" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BILL & HISTORY ==================== -->
+      <section id="tab-bill" class="tab-panel no-print" role="tabpanel">
+        <div class="panel-intro">
+          <div>
+            <h1 class="page-title">Estimate / Bill Builder</h1>
+            <p class="page-subtitle">Combine multiple items, adjust old gold exchange, print PDF quotes, or save customer estimates.</p>
+          </div>
+          <div class="intro-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="btnSaveQuote">Save to History</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportCsv">Export CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCopyBillQuote">WhatsApp Summary</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnPrintBill">Print / Save PDF</button>
+          </div>
+        </div>
+
+        <!-- Customer Meta -->
+        <div class="card mb-20">
+          <div class="three-col">
+            <div class="field">
+              <label for="billEstimateNo">Estimate / Bill No.</label>
+              <input type="text" id="billEstimateNo" class="tabular" />
+            </div>
+            <div class="field">
+              <label for="billCustomerName">Customer Name <span class="opt">(optional)</span></label>
+              <input type="text" id="billCustomerName" placeholder="Walk-in Customer" />
+            </div>
+            <div class="field">
+              <label for="billCustomerPhone">Customer Phone <span class="opt">(optional)</span></label>
+              <input type="text" id="billCustomerPhone" placeholder="+91 ..." />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bill Items Table -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <h2 class="card-title">Items on Bill</h2>
+            <div class="card-head-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="btnBackToCalcAdd">+ Add Another Item</button>
+              <button type="button" class="btn btn-ghost btn-sm danger-text" id="btnClearBill">Clear Bill</button>
+            </div>
+          </div>
+
+          <div id="billItemsWrap">
+            <div class="empty-state" id="billEmptyState">
+              <p>No items in the bill yet.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="btnEmptyGoCalc">Open Calculator</button>
+            </div>
+            <div class="table-wrap hidden" id="billTableWrap">
+              <table class="data-table bill-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Item / Purity</th>
+                    <th class="num">Gross / Net Wt</th>
+                    <th class="num">Gold Value</th>
+                    <th class="num">Diamonds &amp; Stones</th>
+                    <th class="num">Labour + Other</th>
+                    <th class="num">Taxable Amt</th>
+                    <th class="col-action">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="billTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Old Gold Exchange & Totals -->
+        <div class="bill-bottom-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Old Gold Exchange Deduction</h2>
+                <p class="card-desc">Deducted after GST as a payment adjustment against the new bill.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAddOldGold">+ Add Old Gold</button>
+            </div>
+
+            <div id="oldGoldList" class="line-items-list"></div>
+            <div id="oldGoldEmpty" class="empty-inline compact">
+              <span>No old gold exchange added. Click above to calculate purity touch &amp; melting loss deduction.</span>
+            </div>
+          </div>
+
+          <div class="receipt-card bill-summary-card">
+            <div class="receipt-head">
+              <div>
+                <span class="receipt-eyebrow">Invoice Summary</span>
+                <h3 class="receipt-item-name" id="billSummaryMeta">0 Items · 0.000 g net</h3>
+              </div>
+              <span class="receipt-pill" id="billSummaryTaxBadge">GST 3%</span>
+            </div>
+            <div class="receipt-lines" id="billSummaryLines"></div>
+            <div class="receipt-total-block">
+              <div class="receipt-total-row">
+                <span class="total-label">Net Payable</span>
+                <span class="total-sub tabular" id="billSummaryRoundNote"></span>
+              </div>
+              <div class="receipt-grand-amount tabular" id="billSummaryNetPayable">₹0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Quotes History -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Saved Estimates History</h2>
+              <p class="card-desc">Reload any previous customer quote into the active bill.</p>
+            </div>
+            <input type="search" id="historySearch" placeholder="Search customer or estimate #..." class="search-input" />
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Profiles Modal -->
+    <div id="profilesModal" class="modal-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="profilesModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title" id="profilesModalTitle">Rate Profiles</h2>
+            <p class="modal-sub">Save separate gold, diamond, labour &amp; tax settings (e.g. Retail, Wholesale, Bridal, VIP).</p>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseProfiles" aria-label="Close profiles modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        </div>
+
+        <form id="createProfileForm" class="profile-create-box">
+          <div class="profile-create-row">
+            <input type="text" id="newProfileName" placeholder="New profile name (e.g. Wholesale, VIP, Bridal)" maxlength="40" required />
+            <button type="submit" class="btn btn-primary btn-sm">+ Create</button>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="newProfileCopyCurrent" checked />
+            <span>Copy rates &amp; tax from active profile</span>
+          </label>
+        </form>
+
+        <div id="profilesList" class="profiles-list"></div>
+
+        <div class="pc-storage-box" id="pcStorageBox">
+          <div class="pc-storage-info">
+            <strong id="pcStorageTitle">Browser Storage (This Device)</strong>
+            <span id="pcStoragePath" class="pc-storage-path">Auto-saved locally &amp; works offline. Use Backup to move data.</span>
+          </div>
+          <div class="pc-storage-actions">
+            <button type="button" class="btn btn-outline btn-sm hidden" id="btnOpenDataFolder">Open Folder</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnDownloadBackup">Backup</button>
+            <label class="btn btn-outline btn-sm pc-file-btn">
+              Restore
+              <input type="file" id="inputRestoreBackup" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print-Only Invoice View -->
+    <section id="printInvoice" class="print-only" aria-hidden="true"></section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    window.VALAM_WEB_ONLY = true;
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+  <script src="pricing.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
