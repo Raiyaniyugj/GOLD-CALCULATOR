@@ -682,27 +682,177 @@
     populateCurrencySelects();
   }
 
-  function applyCurrencyChange(currencyCode) {
+  const FX_CACHE_KEY = 'valam_fx_rates_v1';
+  const FX_API_URL = 'https://open.er-api.com/v6/latest/INR';
+  // Live fallback snapshot (base INR = 1) in case user is offline
+  const DEFAULT_FX_RATES = {
+    INR: 1,
+    USD: 0.010759,
+    AED: 0.039512,
+    GBP: 0.008418,
+    EUR: 0.010063,
+    SGD: 0.013987,
+    CAD: 0.015451,
+    AUD: 0.016502,
+    SAR: 0.040346,
+    QAR: 0.039162,
+    OMR: 0.004137,
+    KWD: 0.003354,
+  };
+  let fxRates = loadCachedFxRates();
+  let fxRatesIsLive = false;
+
+  function loadCachedFxRates() {
+    try {
+      const raw = localStorage.getItem(FX_CACHE_KEY);
+      if (!raw) return { ...DEFAULT_FX_RATES };
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.rates && parsed.rates.INR === 1) {
+        return { ...DEFAULT_FX_RATES, ...parsed.rates };
+      }
+    } catch (_e) {
+      // ignore cache errors
+    }
+    return { ...DEFAULT_FX_RATES };
+  }
+
+  async function refreshLiveFxRates() {
+    if (typeof fetch !== 'function' || !navigator.onLine) return fxRates;
+    try {
+      const res = await fetch(FX_API_URL, { cache: 'no-store' });
+      if (!res.ok) return fxRates;
+      const data = await res.json();
+      if (data && data.result === 'success' && data.rates && data.rates.INR === 1) {
+        fxRates = { ...DEFAULT_FX_RATES, ...data.rates };
+        fxRatesIsLive = true;
+        try {
+          localStorage.setItem(FX_CACHE_KEY, JSON.stringify({ rates: fxRates, updatedAt: Date.now() }));
+        } catch (_e) {
+          // ignore storage quota
+        }
+      }
+    } catch (_e) {
+      // keep cached/fallback rates
+    }
+    return fxRates;
+  }
+
+  function convertAmount(val, ratio) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n === 0) return n;
+    return GP.round2(n * ratio);
+  }
+
+  function convertItemMonetaryFields(item, ratio) {
+    if (!item || typeof item !== 'object') return;
+    if (Array.isArray(item.diamonds)) {
+      item.diamonds.forEach((d) => {
+        if (d.ratePerCt !== '' && d.ratePerCt !== null && d.ratePerCt !== undefined) {
+          d.ratePerCt = convertAmount(d.ratePerCt, ratio);
+        }
+      });
+    }
+    if (Array.isArray(item.stones)) {
+      item.stones.forEach((st) => {
+        if (st.rate !== '' && st.rate !== null && st.rate !== undefined) {
+          st.rate = convertAmount(st.rate, ratio);
+        }
+      });
+    }
+    if (item.labourMode === 'per_gram' || item.labourMode === 'flat') {
+      item.labourValue = convertAmount(item.labourValue, ratio);
+    }
+    if (item.otherFee) item.otherFee = convertAmount(item.otherFee, ratio);
+    if (item.hallmarkFee) item.hallmarkFee = convertAmount(item.hallmarkFee, ratio);
+    if (item.discountMode === 'flat' && item.discountValue) {
+      item.discountValue = convertAmount(item.discountValue, ratio);
+    }
+  }
+
+  function convertStateAmounts(fromCode, toCode) {
+    const rFrom = Number(fxRates[fromCode]) || 0;
+    const rTo = Number(fxRates[toCode]) || 0;
+    if (!rFrom || !rTo || fromCode === toCode) return false;
+    const ratio = rTo / rFrom;
+    const s = state.settings;
+
+    s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
+    if (s.manualPurityRates && typeof s.manualPurityRates === 'object') {
+      Object.keys(s.manualPurityRates).forEach((k) => {
+        const v = s.manualPurityRates[k];
+        if (v !== null && v !== undefined && v !== '') {
+          s.manualPurityRates[k] = convertAmount(v, ratio);
+        }
+      });
+    }
+    if (Array.isArray(s.diamondGrades)) {
+      s.diamondGrades.forEach((g) => {
+        g.ratePerCt = convertAmount(g.ratePerCt, ratio);
+      });
+    }
+    if (Array.isArray(s.stonePresets)) {
+      s.stonePresets.forEach((st) => {
+        st.rate = convertAmount(st.rate, ratio);
+      });
+    }
+    if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) {
+      s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
+    }
+    if (s.defaultCertFee) s.defaultCertFee = convertAmount(s.defaultCertFee, ratio);
+    if (s.defaultHallmarkPerPiece) s.defaultHallmarkPerPiece = convertAmount(s.defaultHallmarkPerPiece, ratio);
+
+    convertItemMonetaryFields(state.currentItem, ratio);
+    if (Array.isArray(state.billItems)) {
+      state.billItems.forEach((it) => convertItemMonetaryFields(it, ratio));
+    }
+    if (Array.isArray(state.oldGoldLines)) {
+      state.oldGoldLines.forEach((og) => {
+        if (og.customRatePerGram !== null && og.customRatePerGram !== undefined && og.customRatePerGram !== '') {
+          og.customRatePerGram = convertAmount(og.customRatePerGram, ratio);
+        }
+      });
+    }
+    return ratio;
+  }
+
+  async function applyCurrencyChange(currencyCode) {
     if (!currencyCode) return;
+    const oldCode = state.settings.currency || 'INR';
+    if (currencyCode === oldCode) return;
+
+    const headerSel = document.getElementById('headerCurrencySelect');
+    const setSel = document.getElementById('settingCurrency');
+    if (headerSel) headerSel.value = currencyCode;
+    if (setSel) setSel.value = currencyCode;
+
+    // Fetch latest live rate if not already fetched this session
+    if (!fxRatesIsLive) {
+      await refreshLiveFxRates();
+    }
+
+    const ratio = convertStateAmounts(oldCode, currencyCode);
     state.settings.currency = currencyCode;
     updateCurrencySymbols();
     renderProfileControls();
     renderRateStrip();
     renderQuickChips();
     updateChargeModeLabels();
-    renderDiamondRows();
-    renderStoneRows();
-    renderPurityMasterTable();
-    renderDiamondGradesTable();
-    renderStonePresetsTable();
+    syncCalculatorFormInputs();
+    syncSettingsInputs();
     updateCalculatorUI();
     renderBillTab();
     if (!document.getElementById('profilesModal').classList.contains('hidden')) {
       renderProfilesList();
     }
     saveState();
+
     const meta = GP.getCurrencyMeta(currencyCode);
-    showToast(`Currency changed to ${meta.name}`);
+    if (ratio) {
+      const rateNote = `1 ${oldCode} = ${ratio >= 1 ? ratio.toFixed(2) : ratio.toFixed(4)} ${currencyCode}`;
+      showToast(`Converted ${oldCode} → ${meta.code} (${rateNote}${fxRatesIsLive ? ' · live' : ' · saved rate'})`);
+    } else {
+      showToast(`Currency changed to ${meta.name}`);
+    }
   }
 
   // ==================== TABS ====================
@@ -2928,6 +3078,7 @@
     syncSettingsInputs();
     bindEvents();
     connectPcStorage();
+    refreshLiveFxRates();
   }
 
   if (document.readyState === 'loading') {
