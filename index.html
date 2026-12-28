@@ -231,6 +231,25 @@
 
               <div class="section-sep"></div>
 
+              <!-- Section 1b: Center Stone -->
+              <div class="calc-section">
+                <div class="section-head">
+                  <div class="section-title-group">
+                    <span class="section-label">Center Stone</span>
+                    <span class="section-meta tabular" id="stoneHeaderSummary">Optional</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnAddStone">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                    <span>Add Center Stone</span>
+                  </button>
+                </div>
+                <div id="stoneQuickChips" class="quick-chips mb-8"></div>
+                <div id="stoneRowsContainer" class="line-items-list"></div>
+                <div id="stoneEmptyState" class="simple-empty hidden"></div>
+              </div>
+
+              <div class="section-sep"></div>
+
               <!-- Section 2: Diamonds -->
               <div class="calc-section">
                 <div class="section-head">
@@ -299,7 +318,7 @@
               <details class="more-options" id="moreOptionsDetails">
                 <summary class="more-options-summary">
                   <span>More options</span>
-                  <span class="opt">(Item name, Qty, Stones, Discount, Other fee)</span>
+                  <span class="opt">(Item name, Qty, Discount, Other fee)</span>
                 </summary>
 
                 <div class="more-options-body">
@@ -326,16 +345,6 @@
                         <button type="button" class="seg-btn" data-weight-mode="gross">Gross Wt (auto-deduct)</button>
                       </div>
                     </div>
-                  </div>
-
-                  <div class="more-sub-block">
-                    <div class="section-head compact-head">
-                      <span class="field-label-sm">Center Stone <span class="opt tabular" id="stoneHeaderSummary"></span></span>
-                      <button type="button" class="btn btn-outline btn-sm" id="btnAddStone">+ Add Center Stone</button>
-                    </div>
-                    <div id="stoneQuickChips" class="quick-chips mb-8"></div>
-                    <div id="stoneRowsContainer" class="line-items-list"></div>
-                    <div id="stoneEmptyState" class="simple-empty hidden"></div>
                   </div>
 
                   <div class="two-col">
