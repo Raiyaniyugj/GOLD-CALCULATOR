@@ -1229,7 +1229,12 @@
           <div class="diamond-row-grid">
             <div class="mini-field">
               <label>Grade</label>
-              <select class="dia-grade-select">${gradeOptions}</select>
+              <div class="dia-grade-edit-wrap">
+                <select class="dia-grade-select">${gradeOptions}</select>
+                <button type="button" class="icon-btn dia-grade-edit-btn" title="Edit grade name" aria-label="Edit grade name">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+              </div>
             </div>
             <div class="mini-field">
               <label>Rate / ct (${escapeHtml(currencySymbol().trim())})</label>
@@ -1268,6 +1273,36 @@
           saveState();
         }
       });
+      const editGradeBtn = el.querySelector('.dia-grade-edit-btn');
+      if (editGradeBtn) {
+        editGradeBtn.addEventListener('click', () => {
+          const g = state.settings.diamondGrades.find((x) => x.id === row.gradeId);
+          const currentName = g ? g.name : row.label || '';
+          const next = prompt('Edit grade name:', currentName);
+          if (next === null) return;
+          const trimmed = next.trim();
+          if (!trimmed) {
+            showToast('Grade name cannot be empty.');
+            return;
+          }
+          if (g) {
+            g.name = trimmed;
+            state.currentItem.diamonds.forEach((d) => {
+              if (d.gradeId === g.id) d.label = trimmed;
+            });
+          } else {
+            row.label = trimmed;
+          }
+          renderDiamondRows();
+          renderDiamondGradesTable();
+          renderDiamondProfileControls();
+          renderQuickChips();
+          renderRateStrip();
+          updateCalculatorUI();
+          saveState();
+          showToast(`Renamed grade to "${trimmed}".`);
+        });
+      }
       el.querySelector('.dia-weight-input').addEventListener('input', (e) => {
         row.weightCt = e.target.value;
         updateCalculatorUI();

@@ -2064,6 +2064,34 @@ select:disabled {
   flex-wrap: wrap;
 }
 
+.dia-grade-edit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dia-grade-edit-wrap .dia-grade-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.dia-grade-edit-btn {
+  width: 32px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.dia-grade-edit-btn:hover {
+  color: var(--ink);
+  border-color: var(--gold-deep);
+  background: var(--bg-subtle);
+}
+
 .dia-card-header {
   flex-wrap: wrap;
   gap: 10px;
