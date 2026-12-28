@@ -238,12 +238,19 @@
                     <span class="section-label">Center Stone</span>
                     <span class="section-meta tabular" id="stoneHeaderSummary">Optional</span>
                   </div>
-                  <button type="button" class="btn btn-outline btn-sm" id="btnAddStone">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                    <span>Add Center Stone</span>
-                  </button>
+                  <div class="dia-head-actions">
+                    <div class="dia-profile-switcher" title="Switch center stone profile">
+                      <select id="calcStoneProfileSelect" aria-label="Active center stone profile"></select>
+                      <button type="button" class="profile-manage-btn" id="btnOpenStoneProfilesCalc" title="Manage center stone profiles" aria-label="Manage center stone profiles">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      </button>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="btnAddStone">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      <span>Add Center Stone</span>
+                    </button>
+                  </div>
                 </div>
-                <div id="stoneQuickChips" class="quick-chips mb-8"></div>
                 <div id="stoneRowsContainer" class="line-items-list"></div>
                 <div id="stoneEmptyState" class="simple-empty hidden"></div>
               </div>
@@ -562,12 +569,20 @@
 
           <!-- Center Stone -->
           <div class="card">
-            <div class="card-header">
+            <div class="card-header dia-card-header">
               <div>
                 <h2 class="card-title">Center Stone</h2>
-                <p class="card-desc">Quick-add defaults for center stones.</p>
+                <p class="card-desc">Set per-carat or per-gram rates once; switch center stone profiles anytime.</p>
               </div>
-              <button type="button" class="btn btn-outline btn-sm" id="btnAddStonePreset">+ Add Preset</button>
+              <div class="dia-head-actions">
+                <div class="dia-profile-switcher" title="Switch center stone profile">
+                  <select id="ratesStoneProfileSelect" aria-label="Active center stone profile"></select>
+                  <button type="button" class="profile-manage-btn" id="btnOpenStoneProfilesRates" title="Create or manage center stone profiles" aria-label="Create or manage center stone profiles">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnAddStonePreset">+ Add Stone</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -886,6 +901,34 @@
         </form>
 
         <div id="diaProfilesList" class="profiles-list"></div>
+      </div>
+    </div>
+
+    <!-- Center Stone Profiles Modal -->
+    <div id="stoneProfilesModal" class="modal-backdrop no-print hidden" role="dialog" aria-modal="true" aria-labelledby="stoneProfilesModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title" id="stoneProfilesModalTitle">Center Stone Profiles</h2>
+            <p class="modal-sub">Keep separate center stone price lists and switch with one click.</p>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseStoneProfiles" aria-label="Close center stone profiles modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        </div>
+
+        <form id="createStoneProfileForm" class="profile-create-box">
+          <div class="profile-create-row">
+            <input type="text" id="newStoneProfileName" placeholder="New center stone profile (e.g. Pear, Oval, Emerald)" maxlength="40" required />
+            <button type="submit" class="btn btn-primary btn-sm">+ Create</button>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="newStoneProfileCopyCurrent" />
+            <span>Copy stones &amp; rates from active profile (leave unchecked to start empty)</span>
+          </label>
+        </form>
+
+        <div id="stoneProfilesList" class="profiles-list"></div>
       </div>
     </div>
 

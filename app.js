@@ -94,9 +94,25 @@
       settings.diamondProfiles.find((p) => p.id === settings.activeDiamondProfileId) || settings.diamondProfiles[0];
     settings.activeDiamondProfileId = activeDiaProf.id;
     settings.diamondGrades = activeDiaProf.grades;
-    if (!Array.isArray(settings.stonePresets)) {
-      settings.stonePresets = clone(defaults.stonePresets);
+    if (!Array.isArray(settings.centerStoneProfiles) || settings.centerStoneProfiles.length === 0) {
+      if (!Array.isArray(settings.stonePresets)) {
+        settings.stonePresets = [];
+      }
+      settings.centerStoneProfiles = [
+        { id: 'stone_prof_default', name: 'Default', presets: clone(settings.stonePresets) },
+      ];
+    } else {
+      settings.centerStoneProfiles = settings.centerStoneProfiles.map((p, i) => ({
+        id: p.id || uid(),
+        name: (p.name || `Center Stone ${i + 1}`).trim(),
+        presets: Array.isArray(p.presets) ? p.presets : [],
+      }));
     }
+    const activeStoneProf =
+      settings.centerStoneProfiles.find((p) => p.id === settings.activeStoneProfileId) ||
+      settings.centerStoneProfiles[0];
+    settings.activeStoneProfileId = activeStoneProf.id;
+    settings.stonePresets = activeStoneProf.presets;
     if (!Array.isArray(settings.customTaxPresets)) {
       settings.customTaxPresets = [];
     }
@@ -944,6 +960,159 @@
     if (modal) modal.classList.add('hidden');
   }
 
+  function getActiveStoneProfile() {
+    const s = state.settings;
+    if (!Array.isArray(s.centerStoneProfiles) || s.centerStoneProfiles.length === 0) {
+      s.centerStoneProfiles = [{ id: 'stone_prof_default', name: 'Default', presets: clone(s.stonePresets || []) }];
+    }
+    let p = s.centerStoneProfiles.find((x) => x.id === s.activeStoneProfileId);
+    if (!p) {
+      p = s.centerStoneProfiles[0];
+      s.activeStoneProfileId = p.id;
+    }
+    s.stonePresets = p.presets;
+    return p;
+  }
+
+  function renderStoneProfileControls() {
+    const profiles = state.settings.centerStoneProfiles || [];
+    const active = getActiveStoneProfile();
+    const html = profiles
+      .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${(p.presets || []).length})</option>`)
+      .join('');
+    ['calcStoneProfileSelect', 'ratesStoneProfileSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      sel.innerHTML = html;
+      sel.value = active.id;
+    });
+  }
+
+  function switchStoneProfile(profileId) {
+    const profiles = state.settings.centerStoneProfiles || [];
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    state.settings.activeStoneProfileId = target.id;
+    state.settings.stonePresets = target.presets;
+
+    state.currentItem.stones.forEach((st) => {
+      if (st.customRate) return;
+      const byId = target.presets.find((p) => p.id === st.presetId);
+      const byName = !byId ? target.presets.find((p) => p.name.toLowerCase() === String(st.name || '').toLowerCase()) : null;
+      const match = byId || byName;
+      if (match) {
+        st.presetId = match.id;
+        st.name = match.name;
+        st.unit = match.unit || 'ct';
+        st.rate = match.rate;
+      }
+    });
+
+    renderStoneProfileControls();
+    renderStonePresetsTable();
+    renderStoneRows();
+    renderQuickChips();
+    updateCalculatorUI();
+    renderStoneProfilesList();
+    saveState();
+    showToast(`Center stone profile: "${target.name}"`);
+  }
+
+  function renderStoneProfilesList() {
+    const list = document.getElementById('stoneProfilesList');
+    if (!list) return;
+    const profiles = state.settings.centerStoneProfiles || [];
+    const active = getActiveStoneProfile();
+    const sym = currencySymbol().trim();
+
+    list.innerHTML = profiles
+      .map((p) => {
+        const isActive = p.id === active.id;
+        const count = (p.presets || []).length;
+        const sample = p.presets && p.presets[0] ? `${p.presets[0].name}: ${sym}${p.presets[0].rate}/${p.presets[0].unit || 'ct'}` : 'No stones';
+        return `
+        <div class="profile-row ${isActive ? 'active' : ''}" data-sp-prof-id="${escapeHtml(p.id)}">
+          <div class="profile-row-info">
+            <div class="profile-row-title">
+              <strong>${escapeHtml(p.name)}</strong>
+              ${isActive ? '<span class="pill-badge">Active</span>' : ''}
+            </div>
+            <span class="profile-row-meta tabular">${count} stone${count === 1 ? '' : 's'} · ${escapeHtml(sample)}</span>
+          </div>
+          <div class="profile-row-actions">
+            ${!isActive ? '<button type="button" class="btn btn-primary btn-xs sp-prof-use">Use</button>' : ''}
+            <button type="button" class="btn btn-outline btn-xs sp-prof-rename">Rename</button>
+            <button type="button" class="icon-btn danger sp-prof-del" title="Delete center stone profile" ${profiles.length <= 1 ? 'disabled' : ''}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </div>
+        </div>`;
+      })
+      .join('');
+
+    list.querySelectorAll('.profile-row').forEach((row) => {
+      const pid = row.dataset.spProfId;
+      const prof = profiles.find((x) => x.id === pid);
+      if (!prof) return;
+      const useBtn = row.querySelector('.sp-prof-use');
+      if (useBtn) useBtn.addEventListener('click', () => switchStoneProfile(pid));
+      row.querySelector('.sp-prof-rename').addEventListener('click', () => {
+        const next = prompt('Rename center stone profile:', prof.name);
+        if (next && next.trim()) {
+          prof.name = next.trim();
+          renderStoneProfileControls();
+          renderStoneProfilesList();
+          saveState();
+          showToast(`Renamed to "${prof.name}".`);
+        }
+      });
+      row.querySelector('.sp-prof-del').addEventListener('click', () => {
+        if (state.settings.centerStoneProfiles.length <= 1) return;
+        if (!confirm(`Delete center stone profile "${prof.name}"?`)) return;
+        state.settings.centerStoneProfiles = state.settings.centerStoneProfiles.filter((x) => x.id !== pid);
+        if (state.settings.activeStoneProfileId === pid) {
+          switchStoneProfile(state.settings.centerStoneProfiles[0].id);
+        } else {
+          renderStoneProfileControls();
+          renderStoneProfilesList();
+          saveState();
+        }
+        showToast('Center stone profile deleted.');
+      });
+    });
+  }
+
+  function openStoneProfilesModal() {
+    renderStoneProfilesList();
+    const modal = document.getElementById('stoneProfilesModal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeStoneProfilesModal() {
+    const modal = document.getElementById('stoneProfilesModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function convertAllStoneProfiles(settingsObj, ratio) {
+    if (Array.isArray(settingsObj.centerStoneProfiles) && settingsObj.centerStoneProfiles.length > 0) {
+      settingsObj.centerStoneProfiles.forEach((p) => {
+        if (Array.isArray(p.presets)) {
+          p.presets.forEach((st) => {
+            st.rate = convertAmount(st.rate, ratio);
+          });
+        }
+      });
+      const activeProf =
+        settingsObj.centerStoneProfiles.find((p) => p.id === settingsObj.activeStoneProfileId) ||
+        settingsObj.centerStoneProfiles[0];
+      settingsObj.stonePresets = activeProf.presets;
+    } else if (Array.isArray(settingsObj.stonePresets)) {
+      settingsObj.stonePresets.forEach((st) => {
+        st.rate = convertAmount(st.rate, ratio);
+      });
+    }
+  }
+
   function convertAllDiamondProfiles(settingsObj, ratio) {
     if (Array.isArray(settingsObj.diamondProfiles) && settingsObj.diamondProfiles.length > 0) {
       settingsObj.diamondProfiles.forEach((p) => {
@@ -981,11 +1150,7 @@
       });
     }
     convertAllDiamondProfiles(s, ratio);
-    if (Array.isArray(s.stonePresets)) {
-      s.stonePresets.forEach((st) => {
-        st.rate = convertAmount(st.rate, ratio);
-      });
-    }
+    convertAllStoneProfiles(s, ratio);
     if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) {
       s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
     }
@@ -1333,14 +1498,16 @@
   }
 
   function addStoneRow(preset) {
-    const p = preset || { name: 'Center Stone', unit: 'ct', defaultWeight: '', rate: 2000 };
+    const p = preset || state.settings.stonePresets[0] || { id: 'custom', name: 'Center Stone', unit: 'ct', defaultWeight: '', rate: 0 };
     const newRow = {
       id: uid(),
+      presetId: p.id || 'custom',
       name: p.name,
       unit: p.unit || 'ct',
       weight: p.unit === 'flat' ? '' : p.defaultWeight !== undefined && p.defaultWeight !== null ? p.defaultWeight : '',
       rate: p.rate || 0,
       deductWeight: (p.unit || 'ct') !== 'flat',
+      customRate: false,
     };
     state.currentItem.stones.push(newRow);
     renderStoneRows();
@@ -1357,43 +1524,60 @@
     empty.classList.toggle('hidden', rows.length > 0);
 
     container.innerHTML = rows
-      .map(
-        (row) => `
+      .map((row) => {
+        const presets = state.settings.stonePresets || [];
+        if (presets.length > 0 && !presets.some((p) => p.id === row.presetId)) {
+          const byName = presets.find((p) => p.name.toLowerCase() === String(row.name || '').toLowerCase());
+          const match = byName || presets[0];
+          row.presetId = match.id;
+          row.name = match.name;
+        }
+        const stoneOptions = presets.length > 0
+          ? presets
+              .map(
+                (p) =>
+                  `<option value="${escapeHtml(p.id)}" ${row.presetId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+              )
+              .join('')
+          : `<option value="custom">${escapeHtml(row.name || 'Center Stone')}</option>`;
+        const unit = row.unit || 'ct';
+        const rateLabel = unit === 'flat' ? `Flat (${currencySymbol().trim()})` : `Rate / ${unit} (${currencySymbol().trim()})`;
+        const wtLabel = unit === 'g' ? 'Grams (g)' : unit === 'flat' ? 'Qty' : 'Carat (ct)';
+        const footText = unit === 'flat'
+          ? 'Flat amount (no weight deduction)'
+          : unit === 'g'
+          ? `<span class="st-grams-text">0.000 g</span> deducted from gross`
+          : `<span class="st-grams-text">0.000 g</span> (1 ct = 0.2 g)`;
+        return `
         <div class="line-row" data-stone-id="${escapeHtml(row.id)}">
-          <div class="stone-row-grid">
+          <div class="diamond-row-grid">
             <div class="mini-field">
-              <label>Center Stone Name</label>
-              <input type="text" value="${escapeHtml(row.name)}" placeholder="Emerald, Pearl..." class="st-name-input" />
+              <label>Center Stone</label>
+              <div class="dia-grade-edit-wrap">
+                <select class="dia-grade-select st-preset-select">${stoneOptions}</select>
+                <button type="button" class="icon-btn dia-grade-edit-btn st-name-edit-btn" title="Edit stone name" aria-label="Edit stone name">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+              </div>
             </div>
             <div class="mini-field">
-              <label>Unit</label>
-              <select class="st-unit-select">
-                <option value="ct" ${row.unit === 'ct' ? 'selected' : ''}>Carat (ct)</option>
-                <option value="g" ${row.unit === 'g' ? 'selected' : ''}>Gram (g)</option>
-                <option value="flat" ${row.unit === 'flat' ? 'selected' : ''}>Flat Amt</option>
-              </select>
-            </div>
-            <div class="mini-field">
-              <label class="st-wt-label">${row.unit === 'g' ? 'Weight (g)' : row.unit === 'flat' ? 'Qty (opt)' : 'Weight (ct)'}</label>
-              <input type="number" inputmode="decimal" step="0.001" min="0" placeholder="0.000" value="${escapeHtml(row.weight)}" class="st-weight-input tabular" ${row.unit === 'flat' ? 'disabled' : ''} />
-            </div>
-            <div class="mini-field">
-              <label class="st-rate-label">${row.unit === 'flat' ? 'Flat Price' : `Rate / ${row.unit}`}</label>
+              <label>${escapeHtml(rateLabel)}</label>
               <input type="number" inputmode="decimal" step="any" min="0" value="${escapeHtml(row.rate)}" class="st-rate-input tabular" />
             </div>
-            <button type="button" class="icon-btn danger st-remove-btn" title="Remove stone" aria-label="Remove stone">
+            <div class="mini-field">
+              <label>${escapeHtml(wtLabel)}</label>
+              <input type="number" inputmode="decimal" step="0.001" min="0" placeholder="0.000" value="${escapeHtml(row.weight)}" class="st-weight-input tabular" ${unit === 'flat' ? 'disabled' : ''} />
+            </div>
+            <button type="button" class="icon-btn danger st-remove-btn" title="Remove center stone" aria-label="Remove center stone">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
             </button>
           </div>
           <div class="line-row-foot">
-            <label class="checkbox-label">
-              <input type="checkbox" class="st-deduct-check" ${row.unit === 'flat' ? 'disabled' : row.deductWeight !== false ? 'checked' : ''} />
-              <span>Deduct <strong class="st-grams-text tabular">0.000 g</strong> from gross weight</span>
-            </label>
+            <span class="helper-text tabular" style="margin:0">${footText}</span>
             <span class="line-row-amount st-amount-text tabular">₹0.00</span>
           </div>
-        </div>`
-      )
+        </div>`;
+      })
       .join('');
 
     container.querySelectorAll('.line-row').forEach((el) => {
@@ -1401,17 +1585,56 @@
       const row = state.currentItem.stones.find((s) => s.id === id);
       if (!row) return;
 
-      el.querySelector('.st-name-input').addEventListener('input', (e) => {
-        row.name = e.target.value;
-        saveState();
+      el.querySelector('.st-preset-select').addEventListener('change', (e) => {
+        const p = (state.settings.stonePresets || []).find((x) => x.id === e.target.value);
+        if (p) {
+          row.presetId = p.id;
+          row.name = p.name;
+          row.unit = p.unit || 'ct';
+          row.rate = p.rate;
+          row.deductWeight = row.unit !== 'flat';
+          row.customRate = false;
+          if (p.defaultWeight !== undefined && p.defaultWeight !== null && p.defaultWeight !== '' && !row.weight) {
+            row.weight = p.defaultWeight;
+          }
+          renderStoneRows();
+          updateCalculatorUI();
+          saveState();
+        }
       });
-      el.querySelector('.st-unit-select').addEventListener('change', (e) => {
-        row.unit = e.target.value;
-        row.deductWeight = row.unit !== 'flat';
-        renderStoneRows();
-        updateCalculatorUI();
-        saveState();
-      });
+      const editBtn = el.querySelector('.st-name-edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', () => {
+          const selectEl = el.querySelector('.st-preset-select');
+          const activeId = selectEl ? selectEl.value : row.presetId;
+          const p = (state.settings.stonePresets || []).find((x) => x.id === activeId);
+          const currentName = p ? p.name : row.name || '';
+          const next = prompt('Edit center stone name:', currentName);
+          if (next === null) return;
+          const trimmed = next.trim();
+          if (!trimmed) {
+            showToast('Stone name cannot be empty.');
+            return;
+          }
+          if (p) {
+            p.name = trimmed;
+            row.presetId = p.id;
+            row.name = trimmed;
+            state.currentItem.stones.forEach((s) => {
+              if (s.presetId === p.id) s.name = trimmed;
+            });
+          } else {
+            row.name = trimmed;
+          }
+          renderStoneRows();
+          renderStonePresetsTable();
+          renderStoneProfileControls();
+          renderQuickChips();
+          updateCalculatorUI();
+          saveState();
+          showToast(`Renamed stone to "${trimmed}".`);
+        });
+      }
       el.querySelector('.st-weight-input').addEventListener('input', (e) => {
         row.weight = e.target.value;
         updateCalculatorUI();
@@ -1419,11 +1642,7 @@
       });
       el.querySelector('.st-rate-input').addEventListener('input', (e) => {
         row.rate = e.target.value;
-        updateCalculatorUI();
-        saveState();
-      });
-      el.querySelector('.st-deduct-check').addEventListener('change', (e) => {
-        row.deductWeight = e.target.checked;
+        row.customRate = true;
         updateCalculatorUI();
         saveState();
       });
@@ -1758,6 +1977,7 @@
     document.getElementById('settingDefaultLabourValue').value = s.defaultLabour.value;
 
     renderDiamondProfileControls();
+    renderStoneProfileControls();
     renderPurityMasterTable();
     renderDiamondGradesTable();
     renderStonePresetsTable();
@@ -1981,6 +2201,15 @@
 
   function renderStonePresetsTable() {
     const tbody = document.getElementById('stonePresetsTableBody');
+    if (!state.settings.stonePresets || state.settings.stonePresets.length === 0) {
+      tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center;padding:22px 12px;color:var(--ink-muted);font-size:13px;">
+          No stones in this center stone profile yet. Click <strong>+ Add Stone</strong> above to add rates.
+        </td>
+      </tr>`;
+      return;
+    }
     tbody.innerHTML = state.settings.stonePresets
       .map(
         (p) => `
@@ -2035,7 +2264,10 @@
       });
       tr.querySelector('.sp-del').addEventListener('click', () => {
         state.settings.stonePresets = state.settings.stonePresets.filter((p) => p.id !== id);
+        getActiveStoneProfile().presets = state.settings.stonePresets;
+        renderStoneProfileControls();
         renderStonePresetsTable();
+        renderStoneRows();
         renderQuickChips();
         saveState();
       });
@@ -3150,7 +3382,7 @@
           s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
           if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
           convertAllDiamondProfiles(s, ratio);
-          if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
+          convertAllStoneProfiles(s, ratio);
           if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
           convertItemMonetaryFields(state.currentItem, ratio);
           if (Array.isArray(state.billItems)) state.billItems.forEach((it) => convertItemMonetaryFields(it, ratio));
@@ -3191,7 +3423,7 @@
           s.gold24kPerGram = convertAmount(s.gold24kPerGram, ratio);
           if (s.manualPurityRates) Object.keys(s.manualPurityRates).forEach((k) => { if (s.manualPurityRates[k]) s.manualPurityRates[k] = convertAmount(s.manualPurityRates[k], ratio); });
           convertAllDiamondProfiles(s, ratio);
-          if (Array.isArray(s.stonePresets)) s.stonePresets.forEach((st) => { st.rate = convertAmount(st.rate, ratio); });
+          convertAllStoneProfiles(s, ratio);
           if (s.defaultLabour && (s.defaultLabour.mode === 'per_gram' || s.defaultLabour.mode === 'flat')) s.defaultLabour.value = convertAmount(s.defaultLabour.value, ratio);
           convertItemMonetaryFields(state.currentItem, ratio);
           if (Array.isArray(state.billItems)) state.billItems.forEach((it) => convertItemMonetaryFields(it, ratio));
@@ -3297,11 +3529,50 @@
       });
     }
     document.getElementById('btnAddStonePreset').addEventListener('click', () => {
-      state.settings.stonePresets.push({ id: uid(), name: 'New Stone', unit: 'ct', defaultWeight: '', rate: 1500 });
+      state.settings.stonePresets.push({ id: uid(), name: 'New Stone', unit: 'ct', defaultWeight: '', rate: 0 });
+      getActiveStoneProfile().presets = state.settings.stonePresets;
+      renderStoneProfileControls();
       renderStonePresetsTable();
+      renderStoneRows();
       renderQuickChips();
       saveState();
     });
+
+    // Center Stone Profile switchers & modal
+    ['calcStoneProfileSelect', 'ratesStoneProfileSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel) sel.addEventListener('change', (e) => switchStoneProfile(e.target.value));
+    });
+    ['btnOpenStoneProfilesCalc', 'btnOpenStoneProfilesRates'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', openStoneProfilesModal);
+    });
+    const btnCloseStone = document.getElementById('btnCloseStoneProfiles');
+    if (btnCloseStone) btnCloseStone.addEventListener('click', closeStoneProfilesModal);
+    const stoneModal = document.getElementById('stoneProfilesModal');
+    if (stoneModal) {
+      stoneModal.addEventListener('click', (e) => {
+        if (e.target === stoneModal) closeStoneProfilesModal();
+      });
+    }
+    const createStoneForm = document.getElementById('createStoneProfileForm');
+    if (createStoneForm) {
+      createStoneForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('newStoneProfileName');
+        const name = nameInput.value.trim();
+        if (!name) return;
+        const copyCurrent = document.getElementById('newStoneProfileCopyCurrent').checked;
+        const active = getActiveStoneProfile();
+        const presets = copyCurrent ? clone(active.presets).map((p) => ({ ...p, id: uid() })) : [];
+        const created = { id: uid(), name, presets };
+        state.settings.centerStoneProfiles.push(created);
+        nameInput.value = '';
+        document.getElementById('newStoneProfileCopyCurrent').checked = false;
+        switchStoneProfile(created.id);
+        showToast(copyCurrent ? `Created "${name}" (copied stones).` : `Created empty center stone profile "${name}".`);
+      });
+    }
 
     document.getElementById('settingDefaultLabourMode').addEventListener('change', (e) => {
       state.settings.defaultLabour.mode = e.target.value;
