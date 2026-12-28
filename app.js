@@ -27,7 +27,7 @@
       qty: 1,
       purityId: '22K',
       customPurityPct: 83.3,
-      weightMode: 'net', // 'net' | 'gross'
+      weightMode: 'gross', // 'net' | 'gross'
       netWeight: '',
       grossWeight: '',
       diamonds: [],
