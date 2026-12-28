@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'valam-web-v16';
+const CACHE_NAME = 'valam-web-v17';
 const APP_ASSETS = [
   './',
   './index.html',

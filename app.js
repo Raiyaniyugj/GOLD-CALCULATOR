@@ -1333,7 +1333,7 @@
   }
 
   function addStoneRow(preset) {
-    const p = preset || { name: 'Gemstone', unit: 'ct', defaultWeight: '', rate: 2000 };
+    const p = preset || { name: 'Center Stone', unit: 'ct', defaultWeight: '', rate: 2000 };
     const newRow = {
       id: uid(),
       name: p.name,
@@ -1362,7 +1362,7 @@
         <div class="line-row" data-stone-id="${escapeHtml(row.id)}">
           <div class="stone-row-grid">
             <div class="mini-field">
-              <label>Stone Name</label>
+              <label>Center Stone Name</label>
               <input type="text" value="${escapeHtml(row.name)}" placeholder="Emerald, Pearl..." class="st-name-input" />
             </div>
             <div class="mini-field">
@@ -1586,7 +1586,7 @@
 
     if (calc.stoneValue > 0) {
       lines.push({
-        label: 'Gemstones / Stones',
+        label: 'Center Stone',
         sub: `${GP.formatWeight(calc.stoneTotalGrams * calc.qty)} g`,
         val: money(calc.stoneValue),
       });
@@ -2256,7 +2256,7 @@
       bill.diamondValue > 0
         ? { label: `Diamonds (${GP.formatWeight(bill.totalDiamondCt)} ct)`, val: money(bill.diamondValue) }
         : null,
-      bill.stoneValue > 0 ? { label: 'Gemstones / Stones', val: money(bill.stoneValue) } : null,
+      bill.stoneValue > 0 ? { label: 'Center Stone', val: money(bill.stoneValue) } : null,
       bill.labourValue > 0 ? { label: 'Labour / Making', val: money(bill.labourValue) } : null,
       bill.extraCharges > 0 ? { label: 'Other / Misc Charges', val: money(bill.extraCharges) } : null,
       bill.discountAmount > 0 ? { label: 'Total Discount', val: `-${money(bill.discountAmount)}`, cls: 'discount' } : null,
@@ -2583,7 +2583,7 @@
             s.calc.unit === 'flat' ? 'Flat' : `${money(s.calc.rate)} / ${s.calc.unit}`;
           detailRows.push(`
             <tr>
-              <td><strong>Stone</strong> — ${escapeHtml(s.name || 'Gemstone')}</td>
+              <td><strong>Center Stone</strong> — ${escapeHtml(s.name || 'Center Stone')}</td>
               <td class="num tabular">${escapeHtml(qtyCell)}</td>
               <td class="num tabular">${escapeHtml(rateCell)}</td>
               <td class="num tabular"><strong>${escapeHtml(money(totalAmt))}</strong></td>
@@ -2720,7 +2720,7 @@
       bill.diamondValue > 0
         ? { label: `Total Diamonds (${GP.formatWeight(bill.totalDiamondCt)} ct)`, val: money(bill.diamondValue) }
         : null,
-      bill.stoneValue > 0 ? { label: 'Total Gemstones / Stones', val: money(bill.stoneValue) } : null,
+      bill.stoneValue > 0 ? { label: 'Total Center Stone', val: money(bill.stoneValue) } : null,
       bill.labourValue > 0 ? { label: 'Total Labour / Making', val: money(bill.labourValue) } : null,
       bill.extraCharges > 0 ? { label: 'Total Other Charges', val: money(bill.extraCharges) } : null,
       bill.discountAmount > 0 ? { label: 'Total Discount', val: `-${money(bill.discountAmount)}`, cls: 'inv-credit' } : null,
