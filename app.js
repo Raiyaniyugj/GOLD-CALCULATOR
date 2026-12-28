@@ -1218,7 +1218,12 @@
 
     container.innerHTML = rows
       .map((row) => {
-        const gradeOptions = state.settings.diamondGrades
+        const grades = state.settings.diamondGrades || [];
+        if (grades.length > 0 && !grades.some((g) => g.id === row.gradeId)) {
+          row.gradeId = grades[0].id;
+          row.label = grades[0].name;
+        }
+        const gradeOptions = grades
           .map(
             (g) =>
               `<option value="${escapeHtml(g.id)}" ${row.gradeId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`
@@ -1276,7 +1281,9 @@
       const editGradeBtn = el.querySelector('.dia-grade-edit-btn');
       if (editGradeBtn) {
         editGradeBtn.addEventListener('click', () => {
-          const g = state.settings.diamondGrades.find((x) => x.id === row.gradeId);
+          const selectEl = el.querySelector('.dia-grade-select');
+          const activeGradeId = selectEl ? selectEl.value : row.gradeId;
+          const g = state.settings.diamondGrades.find((x) => x.id === activeGradeId);
           const currentName = g ? g.name : row.label || '';
           const next = prompt('Edit grade name:', currentName);
           if (next === null) return;
@@ -1287,6 +1294,8 @@
           }
           if (g) {
             g.name = trimmed;
+            row.gradeId = g.id;
+            row.label = trimmed;
             state.currentItem.diamonds.forEach((d) => {
               if (d.gradeId === g.id) d.label = trimmed;
             });
